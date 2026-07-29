@@ -20,15 +20,31 @@ const GUIDED_TRACKS = [
   { id: 'quantum-computing', label: 'Quantum Computing' },
 ] as const
 
+// The tutor answers in fixed sections. Older/stored replies label them with a
+// bold run (`**In depth** — …`) on a single line; when sections are separated
+// by single newlines, Markdown folds them all into one paragraph. Promote those
+// labels to real `### ` headings (with blank lines) so every reply renders as
+// distinct blocks regardless of how the model spaced them.
+const SECTION_HEADERS = ['In simple terms', 'In depth', 'Derivation', 'Example', 'Basics referenced']
+const SECTION_HEADER_RE = new RegExp(
+  `^[ \\t]*\\*\\*(${SECTION_HEADERS.join('|')})\\*\\*[ \\t]*[—–:-]?[ \\t]*`,
+  'gm'
+)
+
+function normalizeMarkdown(src: string): string {
+  return src.replace(/\r\n/g, '\n').replace(SECTION_HEADER_RE, '\n\n### $1\n\n')
+}
+
 // Renders an assistant message as Markdown with inline/display LaTeX math.
 //
 // The content the tutor returns is Markdown (headings, bold, lists, code
 // fences, tables) sprinkled with `$…$` / `$$…$$` math. We render both so the
 // message reads as structured prose instead of a raw wall of text:
-//   1. stash fenced code so `$` inside it is never treated as math,
-//   2. pull math out into placeholders (Markdown must not mangle `_`, `\`, …),
-//   3. let `marked` turn the Markdown into HTML,
-//   4. swap the placeholders back for KaTeX-rendered math.
+//   1. normalize section labels into real headings,
+//   2. stash fenced code so `$` inside it is never treated as math,
+//   3. pull math out into placeholders (Markdown must not mangle `_`, `\`, …),
+//   4. let `marked` turn the Markdown into HTML,
+//   5. swap the placeholders back for KaTeX-rendered math.
 function KatexMessage({ content }: { content: string }) {
   const ref = useRef<HTMLDivElement>(null)
 
@@ -47,14 +63,16 @@ function KatexMessage({ content }: { content: string }) {
 
       // Protect fenced code blocks from math extraction, restore them after.
       const code: string[] = []
-      let src = content.replace(/```[\s\S]*?```/g, (m) => `%%CODE${code.push(m) - 1}%%`)
+      let src = normalizeMarkdown(content).replace(/```[\s\S]*?```/g, (m) => `%%CODE${code.push(m) - 1}%%`)
 
       src = src
         .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => stash(tex, true))
         .replace(/\$([^$\n]+?)\$/g, (_, tex) => stash(tex, false))
         .replace(/%%CODE(\d+)%%/g, (_, i) => code[+i])
 
-      let html = marked.parse(src, { async: false, gfm: true, breaks: false }) as string
+      // `breaks: true` keeps single newlines as line breaks so nothing that the
+      // model left on its own line silently collapses into the previous one.
+      let html = marked.parse(src, { async: false, gfm: true, breaks: true }) as string
 
       html = html.replace(/%%MATH(\d+)%%/g, (_, i) => {
         const { tex, display } = math[+i]
