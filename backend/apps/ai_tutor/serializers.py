@@ -8,7 +8,14 @@ class MessageSerializer(serializers.ModelSerializer):
         model = Message
         # `status` is required by the frontend poll loop to know when an
         # assistant message finishes generating (pending → completed/error).
-        fields = ("id", "role", "content", "status", "input_tokens", "output_tokens", "created_at")
+        # `updated_at` reflects when an assistant answer actually completed —
+        # the user message and its placeholder answer share a `created_at`
+        # (both are created in the same request), so the UI shows `updated_at`
+        # for assistant replies to convey real response time.
+        fields = (
+            "id", "role", "content", "status",
+            "input_tokens", "output_tokens", "created_at", "updated_at",
+        )
         read_only_fields = fields
 
 

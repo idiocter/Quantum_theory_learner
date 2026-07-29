@@ -235,6 +235,9 @@ export interface Message {
   input_tokens: number
   output_tokens: number
   created_at: string
+  // When an assistant answer finished generating. Equals `created_at` for user
+  // messages; for assistant replies it reflects real response time.
+  updated_at?: string
 }
 
 export interface Conversation {
