@@ -20,26 +20,60 @@ const GUIDED_TRACKS = [
   { id: 'quantum-computing', label: 'Quantum Computing' },
 ] as const
 
+// Renders an assistant message as Markdown with inline/display LaTeX math.
+//
+// The content the tutor returns is Markdown (headings, bold, lists, code
+// fences, tables) sprinkled with `$…$` / `$$…$$` math. We render both so the
+// message reads as structured prose instead of a raw wall of text:
+//   1. stash fenced code so `$` inside it is never treated as math,
+//   2. pull math out into placeholders (Markdown must not mangle `_`, `\`, …),
+//   3. let `marked` turn the Markdown into HTML,
+//   4. swap the placeholders back for KaTeX-rendered math.
 function KatexMessage({ content }: { content: string }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!ref.current) return
-    import('katex').then((katex) => {
-      const html = content.replace(/\$\$(.+?)\$\$/gs, (_, tex) => {
+    let cancelled = false
+
+    Promise.all([import('katex'), import('marked')]).then(([katexMod, markedMod]) => {
+      if (cancelled || !ref.current) return
+      const katex = katexMod.default
+      const { marked } = markedMod
+
+      const math: { tex: string; display: boolean }[] = []
+      const stash = (tex: string, display: boolean) =>
+        `%%MATH${math.push({ tex: tex.trim(), display }) - 1}%%`
+
+      // Protect fenced code blocks from math extraction, restore them after.
+      const code: string[] = []
+      let src = content.replace(/```[\s\S]*?```/g, (m) => `%%CODE${code.push(m) - 1}%%`)
+
+      src = src
+        .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => stash(tex, true))
+        .replace(/\$([^$\n]+?)\$/g, (_, tex) => stash(tex, false))
+        .replace(/%%CODE(\d+)%%/g, (_, i) => code[+i])
+
+      let html = marked.parse(src, { async: false, gfm: true, breaks: false }) as string
+
+      html = html.replace(/%%MATH(\d+)%%/g, (_, i) => {
+        const { tex, display } = math[+i]
         try {
-          return `<div class="katex-display">${katex.default.renderToString(tex, { displayMode: true, throwOnError: false })}</div>`
-        } catch { return `<div class="katex-display">${tex}</div>` }
-      }).replace(/\$(.+?)\$/g, (_, tex) => {
-        try {
-          return katex.default.renderToString(tex, { throwOnError: false })
-        } catch { return tex }
+          return katex.renderToString(tex, { displayMode: display, throwOnError: false })
+        } catch {
+          return display ? `<div class="katex-display">${tex}</div>` : tex
+        }
       })
-      if (ref.current) ref.current.innerHTML = html
+
+      ref.current.innerHTML = html
     })
+
+    return () => {
+      cancelled = true
+    }
   }, [content])
 
-  return <div ref={ref} className="prose-quantum text-sm leading-relaxed" />
+  return <div ref={ref} className="prose-quantum" />
 }
 
 function MessageBubble({ msg }: { msg: Message }) {

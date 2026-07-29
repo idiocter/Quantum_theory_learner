@@ -336,13 +336,69 @@ body {
 
 /* ── Prose (AI tutor content) ────────────────────────────────────────────── */
 .prose-quantum {
-  @apply prose prose-invert max-w-none;
-  --tw-prose-body: #b3acca;
-  --tw-prose-headings: #d4cdeb;
+  @apply prose prose-sm prose-invert max-w-none;
+  --tw-prose-body: #c4bee0;
+  --tw-prose-headings: #e2ddf3;
+  --tw-prose-bold: #ece9f7;
+  --tw-prose-links: #c098ff;
   --tw-prose-code: #c098ff;
+  --tw-prose-quotes: #a79fc4;
+  --tw-prose-bullets: rgba(162, 89, 255, 0.5);
+  --tw-prose-counters: #8b83a8;
+  --tw-prose-hr: rgba(162, 89, 255, 0.15);
+  --tw-prose-th-borders: rgba(162, 89, 255, 0.25);
+  --tw-prose-td-borders: rgba(162, 89, 255, 0.12);
   --tw-prose-pre-bg: rgba(21, 16, 47, 0.85);
   --tw-prose-pre-code: #e7e2f5;
+  font-size: 0.875rem;
+  line-height: 1.7;
 }
+
+/* Tighten vertical rhythm so answers read as compact, scannable prose
+   rather than a sprawling document inside the chat bubble. */
+.prose-quantum > :first-child { margin-top: 0; }
+.prose-quantum > :last-child { margin-bottom: 0; }
+.prose-quantum p,
+.prose-quantum ul,
+.prose-quantum ol { margin-top: 0.5rem; margin-bottom: 0.5rem; }
+.prose-quantum li { margin-top: 0.15rem; margin-bottom: 0.15rem; }
+.prose-quantum li > p { margin: 0; }
+.prose-quantum h1,
+.prose-quantum h2,
+.prose-quantum h3,
+.prose-quantum h4 {
+  margin-top: 1.1rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.3;
+}
+.prose-quantum h1 { font-size: 1.15rem; }
+.prose-quantum h2 { font-size: 1.05rem; }
+.prose-quantum h3 { font-size: 0.95rem; }
+.prose-quantum h4 { font-size: 0.875rem; }
+/* Inline code: subtle chip, and drop the default backtick pseudo-elements. */
+.prose-quantum :not(pre) > code {
+  background: rgba(162, 89, 255, 0.12);
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 0.85em;
+}
+.prose-quantum :not(pre) > code::before,
+.prose-quantum :not(pre) > code::after { content: none; }
+.prose-quantum pre {
+  border: 1px solid rgba(162, 89, 255, 0.15);
+  border-radius: 10px;
+  margin: 0.75rem 0;
+}
+.prose-quantum blockquote {
+  font-style: normal;
+  border-left-color: rgba(162, 89, 255, 0.4);
+}
+.prose-quantum blockquote p::before,
+.prose-quantum blockquote p::after { content: none; }
+/* Display math should breathe without inheriting prose paragraph spacing. */
+.prose-quantum .katex-display { margin: 0.9rem 0; overflow-x: auto; overflow-y: hidden; }
+.prose-quantum table { font-size: 0.85em; }
 
 /* ── Scrollbar ───────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
