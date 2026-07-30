@@ -74,14 +74,21 @@ function KatexMessage({ content }: { content: string }) {
       // model left on its own line silently collapses into the previous one.
       let html = marked.parse(src, { async: false, gfm: true, breaks: true }) as string
 
-      html = html.replace(/%%MATH(\d+)%%/g, (_, i) => {
-        const { tex, display } = math[+i]
+      const renderMath = (i: number) => {
+        const { tex, display } = math[i]
         try {
           return katex.renderToString(tex, { displayMode: display, throwOnError: false })
         } catch {
           return display ? `<div class="katex-display">${tex}</div>` : tex
         }
-      })
+      }
+
+      html = html
+        // A display formula on its own line becomes `<p>%%MATH%%</p>`; unwrap it
+        // so the block-level KaTeX isn't nested inside a <p> (invalid, and it
+        // leaves stray empty paragraphs).
+        .replace(/<p>\s*%%MATH(\d+)%%\s*<\/p>/g, (_, i) => renderMath(+i))
+        .replace(/%%MATH(\d+)%%/g, (_, i) => renderMath(+i))
 
       ref.current.innerHTML = html
     })
