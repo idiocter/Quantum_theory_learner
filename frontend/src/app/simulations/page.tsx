@@ -165,15 +165,33 @@ export default function SimulationsPage() {
     )
   }
 
+  const chapters = CATEGORY_ORDER.filter((cat) => ORDERED.some(({ topic }) => topic.category === cat))
+
+  const jumpTo = (cat: string) =>
+    document.getElementById(`chapter-${cat}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
   return (
     <div className="max-w-4xl mx-auto px-6 py-10">
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-3xl font-bold text-white mb-2">Quantum Simulations</h1>
         <p className="text-sm text-slate-500">
-          A guided tour of {ORDERED.length} quantum topics, grouped into chapters. Click any topic
+          A guided tour of {ORDERED.length} topics across {chapters.length} chapters. Click any topic
           to reveal its explanation, key equation, and a live, interactive animation.
         </p>
       </div>
+
+      {/* Chapter jump-links — reach any chapter (incl. Black Holes) in one click. */}
+      <nav className="sticky top-16 z-20 -mx-6 px-6 py-3 mb-8 bg-void-950/80 backdrop-blur-md border-y border-white/5 flex flex-wrap gap-2">
+        {chapters.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => jumpTo(cat)}
+            className="text-xs font-medium px-3 py-1.5 rounded-full border border-quantum-500/25 text-quantum-300 hover:bg-quantum-500/10 hover:border-quantum-500/50 transition-colors"
+          >
+            {CATEGORY_META[cat].label}
+          </button>
+        ))}
+      </nav>
 
       <div className="space-y-10">
         {CATEGORY_ORDER.map((cat) => {
@@ -181,7 +199,7 @@ export default function SimulationsPage() {
           if (rows.length === 0) return null
           const meta = CATEGORY_META[cat]
           return (
-            <section key={cat}>
+            <section key={cat} id={`chapter-${cat}`} className="scroll-mt-32">
               <div className="mb-4">
                 <h2 className="text-xs font-mono uppercase tracking-widest text-quantum-400">
                   {meta.label}
