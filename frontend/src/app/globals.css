@@ -425,7 +425,11 @@ body {
 .prose-quantum blockquote p::after { content: none; }
 /* Display math should breathe without inheriting prose paragraph spacing. */
 .prose-quantum .katex-display { margin: 0.9rem 0; overflow-x: auto; overflow-y: hidden; }
-.prose-quantum table { font-size: 0.85em; }
+/* Long tokens (URLs, unbroken identifiers) must wrap, never overflow the bubble. */
+.prose-quantum { overflow-wrap: break-word; word-break: break-word; }
+/* Wide tables scroll horizontally inside their own container. */
+.prose-quantum .md-table-scroll { overflow-x: auto; margin: 0.75rem 0; }
+.prose-quantum .md-table-scroll > table { margin: 0; font-size: 0.85em; white-space: nowrap; }
 
 /* ── Scrollbar ───────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
