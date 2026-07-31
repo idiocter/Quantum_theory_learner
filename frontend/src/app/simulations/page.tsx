@@ -26,11 +26,13 @@ function TopicRow({
   index,
   isOpen,
   onToggle,
+  onSimulate,
 }: {
   topic: Topic
   index: number
   isOpen: boolean
   onToggle: () => void
+  onSimulate: () => void
 }) {
   return (
     <div
@@ -39,50 +41,65 @@ function TopicRow({
         isOpen ? 'shadow-quantum-glow border-quantum-500/40' : 'border-white/5'
       )}
     >
-      <button
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        className="w-full flex items-center gap-4 p-5 text-left transition-colors hover:bg-white/[0.02]"
-      >
-        <span
-          className={cn(
-            'flex items-center justify-center w-9 h-9 rounded-full font-mono text-sm shrink-0 border transition-colors',
-            isOpen
-              ? 'border-quantum-500/50 bg-quantum-500/10 text-quantum-300'
-              : 'border-white/10 text-slate-500'
-          )}
+      <div className="flex items-center gap-3 p-5">
+        <button
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          className="flex items-center gap-4 flex-1 min-w-0 text-left transition-colors hover:opacity-90"
         >
-          {String(index + 1).padStart(2, '0')}
-        </span>
-
-        <span
-          className={cn(
-            'text-2xl font-mono shrink-0 transition-colors',
-            isOpen ? 'text-quantum-400' : 'text-slate-600'
-          )}
-        >
-          {topic.icon}
-        </span>
-
-        <span className="flex-1 min-w-0">
-          <span className="flex items-center gap-2 flex-wrap">
-            <span className="text-base font-semibold text-white">{topic.label}</span>
-            <span className={`text-[10px] px-2 py-0.5 rounded badge-${topic.difficulty}`}>
-              {DIFF_LABEL[topic.difficulty]}
-            </span>
+          <span
+            className={cn(
+              'flex items-center justify-center w-9 h-9 rounded-full font-mono text-sm shrink-0 border transition-colors',
+              isOpen
+                ? 'border-quantum-500/50 bg-quantum-500/10 text-quantum-300'
+                : 'border-white/10 text-slate-500'
+            )}
+          >
+            {String(index + 1).padStart(2, '0')}
           </span>
-          <span className="block text-xs text-slate-500 mt-0.5">{topic.tagline}</span>
-        </span>
 
-        <span
+          <span
+            className={cn(
+              'text-2xl font-mono shrink-0 transition-colors',
+              isOpen ? 'text-quantum-400' : 'text-slate-600'
+            )}
+          >
+            {topic.icon}
+          </span>
+
+          <span className="flex-1 min-w-0">
+            <span className="flex items-center gap-2 flex-wrap">
+              <span className="text-base font-semibold text-white">{topic.label}</span>
+              <span className={`text-[10px] px-2 py-0.5 rounded badge-${topic.difficulty}`}>
+                {DIFF_LABEL[topic.difficulty]}
+              </span>
+            </span>
+            <span className="block text-xs text-slate-500 mt-0.5">{topic.tagline}</span>
+          </span>
+        </button>
+
+        {/* Explicit call-to-action so every topic's live simulation is one click
+            away — opens the panel and scrolls straight to the animation. */}
+        <button
+          onClick={onSimulate}
+          className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-quantum-500/30 text-quantum-300 hover:bg-quantum-500/10 hover:border-quantum-500/50 transition-colors"
+          aria-label={`Open the ${topic.label} simulation`}
+        >
+          <span aria-hidden>▶</span>
+          <span className="hidden sm:inline">Simulate</span>
+        </button>
+
+        <button
+          onClick={onToggle}
+          aria-label={isOpen ? 'Collapse' : 'Expand'}
           className={cn(
-            'text-slate-500 transition-transform duration-300 shrink-0',
+            'shrink-0 text-slate-500 transition-transform duration-300 hover:text-slate-300',
             isOpen && 'rotate-180'
           )}
         >
           ▾
-        </span>
-      </button>
+        </button>
+      </div>
 
       {isOpen && (
         <div className="px-5 pb-6 border-t border-white/5">
@@ -117,7 +134,7 @@ function TopicRow({
             </div>
           </div>
 
-          <div className="mt-6">
+          <div id={`sim-${topic.id}`} className="mt-6 scroll-mt-24">
             <div className="flex items-center gap-2 mb-3">
               <span className="h-px flex-1 bg-white/5" />
               <span className="text-[11px] font-mono uppercase tracking-widest text-quantum-400">
@@ -136,6 +153,17 @@ function TopicRow({
 export default function SimulationsPage() {
   // Serial walkthrough: one topic expanded at a time. First topic open by default.
   const [openId, setOpenId] = useState<string | null>(ORDERED[0]?.topic.id ?? null)
+
+  // "Simulate" CTA: open the topic (if needed) and scroll its animation into
+  // view. Double rAF waits for the panel to mount before scrolling.
+  const handleSimulate = (id: string) => {
+    setOpenId(id)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        document.getElementById(`sim-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      })
+    )
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-6 py-10">
@@ -168,6 +196,7 @@ export default function SimulationsPage() {
                       index={index}
                       isOpen={openId === topic.id}
                       onToggle={() => setOpenId(openId === topic.id ? null : topic.id)}
+                      onSimulate={() => handleSimulate(topic.id)}
                     />
                   </li>
                 ))}

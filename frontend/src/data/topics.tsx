@@ -13,12 +13,16 @@ import {
   Photoelectric,
   Blackbody,
   Measurement,
+  EventHorizon,
+  GravitationalLensing,
+  HawkingRadiation,
+  GravitationalTimeDilation,
 } from '@/components/simulations/registry'
 
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced'
 
 /** Thematic grouping used to break the serial walkthrough into chapters. */
-export type TopicCategory = 'foundations' | 'dynamics' | 'information' | 'light-and-matter'
+export type TopicCategory = 'foundations' | 'dynamics' | 'information' | 'light-and-matter' | 'black-holes'
 
 export const CATEGORY_META: Record<TopicCategory, { label: string; blurb: string }> = {
   foundations: {
@@ -37,6 +41,10 @@ export const CATEGORY_META: Record<TopicCategory, { label: string; blurb: string
     label: 'Light & Matter',
     blurb: 'Where quantisation first showed up: photons, electrons, and heat.',
   },
+  'black-holes': {
+    label: 'Black Holes',
+    blurb: 'Where gravity, relativity, and quantum theory collide — horizons, lensing, time dilation, and Hawking radiation.',
+  },
 }
 
 /** Order chapters render in. */
@@ -45,6 +53,7 @@ export const CATEGORY_ORDER: TopicCategory[] = [
   'dynamics',
   'information',
   'light-and-matter',
+  'black-holes',
 ]
 
 export interface Topic {
@@ -337,5 +346,89 @@ export const TOPICS: Topic[] = [
       'The "why" of collapse is the unresolved measurement problem.',
     ],
     render: () => <Measurement />,
+  },
+  {
+    id: 'event_horizon',
+    label: 'The Event Horizon',
+    tagline: 'The one-way boundary where escape becomes impossible.',
+    icon: '⬤',
+    difficulty: 'beginner',
+    category: 'black-holes',
+    equation: 'r_s = 2GM / c²',
+    explanation: [
+      'Pack enough mass into a small enough radius and gravity wins completely: the escape velocity reaches the speed of light. The sphere where that happens is the event horizon, and its radius is the Schwarzschild radius r_s = 2GM/c² — for the Sun, about 3 km; for Earth, about 9 mm.',
+      'The horizon is not a solid surface but a boundary in spacetime. Nothing — not even light — that crosses it can ever return, because every future-pointing path leads inward. From outside you can never watch anything actually cross; infalling light is stretched and dimmed until the object seems to freeze and fade at the edge.',
+      'Just outside sits the photon sphere at 1.5 r_s, where gravity is strong enough to bend light into a circular orbit. Light aimed close to the hole bends sharply and escapes; aimed closer still, it spirals in and is captured forever.',
+    ],
+    keyPoints: [
+      'Event horizon radius: r_s = 2GM/c² — set only by the mass.',
+      'Escape velocity at the horizon equals the speed of light.',
+      'The horizon is a one-way causal boundary, not a physical surface.',
+      'The photon sphere (1.5 r_s) lets light orbit the hole.',
+    ],
+    render: () => <EventHorizon />,
+  },
+  {
+    id: 'gravitational_lensing',
+    label: 'Gravitational Lensing',
+    tagline: 'Bending starlight into rings and multiple images.',
+    icon: '◉',
+    difficulty: 'intermediate',
+    category: 'black-holes',
+    equation: 'θ = 4GM / c²b',
+    explanation: [
+      'Mass curves spacetime, and light follows that curvature. A ray passing a mass at impact parameter b is deflected by θ ≈ 4GM/(c²b) — exactly twice the value Newtonian gravity would predict, a discrepancy that confirmed general relativity during the 1919 solar eclipse.',
+      'A black hole is a powerful lens. Light from a background star passing on all sides is bent inward, so you see it not once but as multiple images — and when the source, hole, and observer line up perfectly, those images merge into a bright circle called an Einstein ring.',
+      'Lensing is now a working tool: astronomers use it to weigh galaxy clusters, map invisible dark matter, and magnify galaxies too distant to see otherwise. The same physics produced the glowing photon ring in the first image of a black hole.',
+    ],
+    keyPoints: [
+      'Deflection θ = 4GM/c²b — twice the Newtonian prediction.',
+      'Misaligned sources produce multiple lensed images.',
+      'Perfect alignment yields an Einstein ring.',
+      'Used to weigh clusters and probe dark matter.',
+    ],
+    render: () => <GravitationalLensing />,
+  },
+  {
+    id: 'gravitational_time_dilation',
+    label: 'Gravitational Time Dilation',
+    tagline: 'Clocks run slow deep in a gravity well.',
+    icon: '◷',
+    difficulty: 'intermediate',
+    category: 'black-holes',
+    equation: 'dt_local/dt_far = √(1 − r_s/r)',
+    explanation: [
+      'Time is not universal. A clock deeper in a gravitational field ticks more slowly than one far away, by the factor √(1 − r_s/r). Near an ordinary star the effect is tiny, but approaching a black hole it grows without bound.',
+      'To a distant observer, a probe lowered toward the horizon appears to tick ever slower, its light shifting redder and dimmer, until at r = r_s it seems to freeze entirely — it never quite crosses. The probe itself feels nothing unusual: it falls through the horizon in a finite time on its own clock.',
+      'This is not science fiction bookkeeping — it is measurable. GPS satellites run fast by about 38 microseconds per day from the combined gravitational and motional effects, and must be corrected continuously or positions would drift by kilometres.',
+    ],
+    keyPoints: [
+      'Local clocks slow by √(1 − r_s/r) relative to a distant clock.',
+      'At the horizon the rate hits zero — infall appears to freeze from outside.',
+      'The infalling observer crosses in finite proper time.',
+      'Real and essential: GPS corrects for it every day.',
+    ],
+    render: () => <GravitationalTimeDilation />,
+  },
+  {
+    id: 'hawking_radiation',
+    label: 'Hawking Radiation',
+    tagline: 'Why black holes are not quite black.',
+    icon: '✦',
+    difficulty: 'advanced',
+    category: 'black-holes',
+    equation: 'T_H = ℏc³ / 8πGMk_B',
+    explanation: [
+      'Combine quantum theory with the event horizon and black holes stop being perfectly black. The vacuum everywhere seethes with virtual particle–antiparticle pairs; at the horizon a pair can be split, one falling in while the other escapes to infinity as real radiation — this is Hawking radiation.',
+      'The escaping particle carries away energy, so the hole must lose mass. The temperature T_H ∝ 1/M means smaller holes are hotter: a stellar black hole is colder than deep space, but as it shrinks it radiates faster, heats up, and ends in a final burst. This makes black holes thermodynamic objects with an entropy set by their horizon area.',
+      'Hawking radiation drives the information paradox: if a hole evaporates completely into seemingly random thermal radiation, what happens to the information about everything that fell in? Reconciling that with quantum mechanics — which forbids information loss — remains one of the deepest problems linking gravity and quantum theory.',
+    ],
+    keyPoints: [
+      'Horizon-split vacuum pairs let one particle escape as radiation.',
+      'Temperature T_H ∝ 1/M — smaller holes are hotter and evaporate faster.',
+      'Black holes carry entropy proportional to horizon area.',
+      'Evaporation raises the still-open information paradox.',
+    ],
+    render: () => <HawkingRadiation />,
   },
 ]
