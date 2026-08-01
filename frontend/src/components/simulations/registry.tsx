@@ -43,6 +43,7 @@ export const BellTest = dynamic(() => import('@/components/simulations/BellTest'
 export const ManyWorldsBranching = dynamic(() => import('@/components/simulations/ManyWorldsBranching'), { ssr: false, loading: SimLoading })
 export const DecoherenceTime = dynamic(() => import('@/components/simulations/DecoherenceTime'), { ssr: false, loading: SimLoading })
 export const HawkingRadiation = dynamic(() => import('@/components/simulations/HawkingRadiation'), { ssr: false, loading: SimLoading })
+export const SchwarzschildBlackHole = dynamic(() => import('@/components/simulations/SchwarzschildBlackHole'), { ssr: false, loading: SimLoading })
 export const EventHorizon = dynamic(() => import('@/components/simulations/EventHorizon'), { ssr: false, loading: SimLoading })
 export const GravitationalLensing = dynamic(() => import('@/components/simulations/GravitationalLensing'), { ssr: false, loading: SimLoading })
 export const GravitationalTimeDilation = dynamic(() => import('@/components/simulations/GravitationalTimeDilation'), { ssr: false, loading: SimLoading })
@@ -96,6 +97,7 @@ export const SIMULATION_BY_KEY: Record<string, ComponentType> = {
   many_worlds: ManyWorldsBranching,
   decoherence: DecoherenceTime,
   hawking: HawkingRadiation,
+  schwarzschild: SchwarzschildBlackHole,
   event_horizon: EventHorizon,
   gravitational_lensing: GravitationalLensing,
   time_dilation: GravitationalTimeDilation,
