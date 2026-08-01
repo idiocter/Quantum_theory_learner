@@ -142,6 +142,25 @@ function TopicRow({
               </span>
               <span className="h-px flex-1 bg-white/5" />
             </div>
+
+            {/* "How to read this" caption + the live equation, so learners know
+                what the animation shows before they watch it. */}
+            {(topic.simNote || topic.equation) && (
+              <div className="mb-4 rounded-lg border border-quantum-500/15 bg-quantum-500/[0.04] px-4 py-3">
+                {topic.equation && (
+                  <code className="inline-block mb-2 text-xs font-mono text-quantum-300 bg-void-950/50 border border-quantum-500/20 rounded px-2 py-1">
+                    {topic.equation}
+                  </code>
+                )}
+                {topic.simNote && (
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    <span className="text-quantum-300 font-semibold">How to read this — </span>
+                    {topic.simNote}
+                  </p>
+                )}
+              </div>
+            )}
+
             {topic.render()}
           </div>
         </div>

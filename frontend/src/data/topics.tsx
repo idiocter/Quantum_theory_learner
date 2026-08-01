@@ -70,6 +70,8 @@ export interface Topic {
   keyPoints: string[]
   /** Optional headline equation, shown as a monospace formula chip. */
   equation?: string
+  /** One-line "how to read this animation" caption shown beside the sim. */
+  simNote?: string
   /** The live, interactive animation for this topic. */
   render: () => ReactNode
 }
@@ -94,6 +96,8 @@ export const TOPICS: Topic[] = [
       'Fringe spacing grows with wavelength, shrinks with slit separation.',
       'Which-path information erases the interference pattern.',
     ],
+    simNote:
+      'Particles fire one at a time from the left and each lands as a single dot — yet the tally slowly builds the striped interference pattern: bright bands where the two-slit waves add, dark gaps where they cancel.',
     render: () => <DoubleSlit />,
   },
   {
@@ -115,6 +119,8 @@ export const TOPICS: Topic[] = [
       'There is no zero-energy state — confinement guarantees motion.',
       '|ψₙ|² has n−1 nodes where the particle is never found.',
     ],
+    simNote:
+      'The coloured curve is a standing-wave state ψₙ and the shaded area is |ψₙ|², the probability of finding the particle at each point. Step up the level n to add more humps and more nodes — points where the particle is never found.',
     render: () => <ParticleInBox />,
   },
   {
@@ -136,6 +142,8 @@ export const TOPICS: Topic[] = [
       'Δx · Δp ≥ ℏ/2 — sharper position means fuzzier momentum.',
       'Only |ψ|² is measurable; the phase stays hidden.',
     ],
+    simNote:
+      'The bump is |ψ|², the probability of finding the particle at each position. Watch a tightly localised packet inevitably spread and flatten as it evolves — dispersion the Schrödinger equation forces — while the total area stays pinned at 1.',
     render: () => <Wavefunction />,
   },
   {
@@ -157,6 +165,8 @@ export const TOPICS: Topic[] = [
       'Energy is conserved — tunneling does not "borrow" then repay it.',
       'Real-world payoff: alpha decay, STM imaging, stellar fusion.',
     ],
+    simNote:
+      'A wave packet strikes the shaded barrier that is taller than its energy. Most of it reflects, but a small amplitude decays through and re-emerges on the far side — a real, non-zero chance of tunnelling through a wall it could never classically climb.',
     render: () => <QuantumTunneling />,
   },
   {
@@ -178,6 +188,8 @@ export const TOPICS: Topic[] = [
       'Measurement collapses the superposition to a single basis state.',
       'It is a physical state, not mere lack of knowledge.',
     ],
+    simNote:
+      'The state α|0⟩ + β|1⟩ hovers between outcomes; the bars show the amplitudes. Trigger a measurement and it snaps to a single 0 or 1, chosen at random with probabilities |α|² and |β|² — repeat to see the odds play out.',
     render: () => <Superposition />,
   },
   {
@@ -199,6 +211,8 @@ export const TOPICS: Topic[] = [
       'No faster-than-light signalling — only shared randomness.',
       'Bell-inequality violations rule out local hidden variables.',
     ],
+    simNote:
+      'Two entangled qubits share one joint state. Measure either and the other’s result is instantly fixed to be correlated — yet each side alone looks perfectly random. Run measurements to watch the paired outcomes line up.',
     render: () => <Entanglement />,
   },
   {
@@ -220,6 +234,8 @@ export const TOPICS: Topic[] = [
       'The bound ℏ/2 is fundamental, not a measurement limitation.',
       'It stabilises atoms against collapse into the nucleus.',
     ],
+    simNote:
+      'Squeeze the position spread Δx and the momentum spread Δp automatically widens — and vice-versa. Watch the two distributions trade width; their product can never dip below ℏ/2, no matter how you tune it.',
     render: () => <Uncertainty />,
   },
   {
@@ -241,6 +257,8 @@ export const TOPICS: Topic[] = [
       'The beam splits in two — orientation is quantised, not continuous.',
       'Spin components along different axes are incompatible.',
     ],
+    simNote:
+      'Spin-½ atoms fly through a magnetic field and split into exactly two beams — up and down — never a continuous smear. Chain analysers on different axes to see how measuring one direction scrambles the last.',
     render: () => <SternGerlach />,
   },
   {
@@ -262,6 +280,8 @@ export const TOPICS: Topic[] = [
       'Eigenstates are Hermite polynomials × a Gaussian envelope.',
       'It approximates any potential near a stable minimum.',
     ],
+    simNote:
+      'The parabola is the potential well and the stacked lines are the evenly-spaced energy levels Eₙ = (n+½)ℏω. Notice the lowest level sits above the floor — zero-point energy the particle can never give up.',
     render: () => <HarmonicOscillator />,
   },
   {
@@ -283,6 +303,8 @@ export const TOPICS: Topic[] = [
       'Gates are rotations — X, Z, and H move the state vector.',
       'The hidden phase φ drives quantum interference.',
     ],
+    simNote:
+      'Every single-qubit state is one point on this sphere: the poles are |0⟩ and |1⟩ and the equator is equal superposition. Drag to rotate — the arrow is the qubit’s state vector, and gates rotate it around the ball.',
     render: () => <BlochSphere />,
   },
   {
@@ -304,6 +326,8 @@ export const TOPICS: Topic[] = [
       'Electron kinetic energy depends on frequency, not intensity.',
       'Intensity controls the number of ejected electrons only.',
     ],
+    simNote:
+      'Light strikes the metal and knocks electrons loose only when each photon’s energy hf clears the work function. Dim high-frequency light ejects electrons; intense low-frequency light does nothing. Raise the frequency and the ejected electrons leave faster.',
     render: () => <Photoelectric />,
   },
   {
@@ -325,6 +349,8 @@ export const TOPICS: Topic[] = [
       'Peak wavelength shifts as 1/T (Wien\'s displacement law).',
       'Total power scales as T⁴ (Stefan–Boltzmann).',
     ],
+    simNote:
+      'The curve is emitted intensity versus wavelength at a set temperature. Heat the body and the peak brightens and slides toward blue (Wien’s law). The dashed classical curve blows up at short wavelengths — the “ultraviolet catastrophe” that quantisation cured.',
     render: () => <Blackbody />,
   },
   {
@@ -346,6 +372,8 @@ export const TOPICS: Topic[] = [
       'Repeated trials rebuild the full probability distribution.',
       'The "why" of collapse is the unresolved measurement problem.',
     ],
+    simNote:
+      'Before you look, the state is spread across possible outcomes (the distribution). Each measurement collapses it to one random result weighted by |ψ|²; take many measurements and the running tally rebuilds the full distribution.',
     render: () => <Measurement />,
   },
   {
@@ -367,6 +395,8 @@ export const TOPICS: Topic[] = [
       'The far side of the disk is gravitationally lensed above/below the shadow.',
       'Doppler beaming brightens the approaching side; redshift dims the near-horizon light.',
     ],
+    simNote:
+      'A true general-relativistic ray trace. The black disk is the shadow inside the event horizon; the sharp bright loop around it is the photon ring; the accretion disk is lensed up and over the top so you see its far side above the hole. The brighter side is Doppler-beamed toward you. Use the controls to orbit, tilt the view, or hide the disk.',
     render: () => <SchwarzschildBlackHole />,
   },
   {
@@ -388,6 +418,8 @@ export const TOPICS: Topic[] = [
       'The horizon is a one-way causal boundary, not a physical surface.',
       'The photon sphere (1.5 r_s) lets light orbit the hole.',
     ],
+    simNote:
+      'Cyan light rays stream in from the left. Rays aimed wide bend and escape; rays that cross the glowing circle — the event horizon at r_s — turn red and are captured forever. The dashed ring is the photon sphere at 1.5 r_s, where light can orbit. The counter tracks captured vs. escaped.',
     render: () => <EventHorizon />,
   },
   {
@@ -409,6 +441,8 @@ export const TOPICS: Topic[] = [
       'Perfect alignment yields an Einstein ring.',
       'Used to weigh clusters and probe dark matter.',
     ],
+    simNote:
+      'A background star (the dim blue dot) drifts behind the hole. Its light bends into two bright lensed images on either side; when the star lines up directly behind the hole, those images merge into the golden Einstein ring.',
     render: () => <GravitationalLensing />,
   },
   {
@@ -430,6 +464,8 @@ export const TOPICS: Topic[] = [
       'The infalling observer crosses in finite proper time.',
       'Real and essential: GPS corrects for it every day.',
     ],
+    simNote:
+      'Two identical clocks: the distant one (cyan) ticks at full speed, while the one lowered toward the hole ticks slower and reddens as it nears the horizon, where its rate falls to zero. Watch the two hands drift steadily out of sync.',
     render: () => <GravitationalTimeDilation />,
   },
   {
@@ -451,6 +487,8 @@ export const TOPICS: Topic[] = [
       'Black holes carry entropy proportional to horizon area.',
       'Evaporation raises the still-open information paradox.',
     ],
+    simNote:
+      'Virtual particle pairs split at the horizon: one escapes as purple Hawking radiation while its partner falls in, slowly shrinking the hole. As the mass drops the hole grows hotter and radiates faster — watch it accelerate toward a final burst.',
     render: () => <HawkingRadiation />,
   },
 ]
