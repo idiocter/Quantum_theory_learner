@@ -55,7 +55,10 @@ class ConceptListView(generics.ListAPIView):
     serializer_class = ConceptListSerializer
     permission_classes = [permissions.AllowAny]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ["difficulty", "category__slug"]
+    # `category__track` lets the frontend show one curriculum at a time. It has
+    # to be a server-side filter: this list is paginated, so filtering by track
+    # in the client would only ever filter the current page.
+    filterset_fields = ["difficulty", "category__slug", "category__track"]
     search_fields = ["title", "summary"]
     ordering_fields = ["order", "title", "view_count", "created_at"]
     ordering = ["order"]
@@ -115,7 +118,8 @@ class FormulaIndexView(generics.ListAPIView):
     )
     serializer_class = FormulaIndexSerializer
     permission_classes = [permissions.AllowAny]
-    filter_backends = [filters.SearchFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ["concept__category__track"]
     search_fields = ["latex", "description", "concept__title"]
 
 
@@ -209,7 +213,16 @@ class KnowledgeGraphView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        cache_key = "knowledge_graph_v3"
+        # ?track= narrows the graph to one curriculum. Validated against the
+        # choices rather than passed through, so an arbitrary query string can
+        # neither poison the cache nor reach the ORM.
+        track = request.query_params.get("track") or ""
+        if track not in dict(Category.Track.choices):
+            track = ""
+
+        # The key has to include the track, or the first request served would
+        # pin its own graph for every other track for the next 5 minutes.
+        cache_key = f"knowledge_graph_v3:{track or 'all'}"
         cached = cache.get(cache_key)
         if cached:
             return Response(cached)
@@ -219,6 +232,8 @@ class KnowledgeGraphView(APIView):
             .select_related("category")
             .prefetch_related("prerequisites")
         )
+        if track:
+            concepts = concepts.filter(category__track=track)
         data = KnowledgeGraphSerializer(None).to_representation({"concepts": concepts})
         cache.set(cache_key, data, timeout=300)
         return Response(data)
@@ -242,16 +257,26 @@ class ProgressView(APIView):
         serialized = TopicProgressSerializer(rows, many=True).data
 
         # Per-branch completion: visited distinct concepts over published total.
+        # `track` and `order` ride along so the dashboard can group branches by
+        # curriculum and keep them in taxonomy order without a second request.
         totals = {
             r["category__slug"]: {
                 "name": r["category__name"],
                 "color": r["category__color"],
+                "track": r["category__track"],
+                "order": r["category__order"],
                 "total": r["total"],
                 "visited": 0,
             }
             for r in (
                 Concept.objects.filter(is_published=True, category__isnull=False)
-                .values("category__slug", "category__name", "category__color")
+                .values(
+                    "category__slug",
+                    "category__name",
+                    "category__color",
+                    "category__track",
+                    "category__order",
+                )
                 .annotate(total=Count("id"))
             )
         }

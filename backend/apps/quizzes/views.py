@@ -19,10 +19,18 @@ logger = logging.getLogger(__name__)
 
 
 class QuizListView(generics.ListAPIView):
-    queryset = Quiz.objects.filter(is_published=True).prefetch_related("questions")
+    # select_related the branch so the track filter below does not add a join
+    # per row on the remote DB.
+    queryset = (
+        Quiz.objects.filter(is_published=True)
+        .select_related("concept", "concept__category")
+        .prefetch_related("questions")
+    )
     serializer_class = QuizListSerializer
     permission_classes = [permissions.AllowAny]
-    filterset_fields = ["difficulty", "concept"]
+    # A quiz reaches its curriculum through its concept's branch, so the two
+    # tracks can be listed separately without any schema change.
+    filterset_fields = ["difficulty", "concept", "concept__category__track"]
 
 
 class QuizDetailView(generics.RetrieveAPIView):
