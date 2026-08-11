@@ -11,6 +11,9 @@ interface ConceptsState {
   hasVisited: (slug: string) => boolean
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
+  /** Drop per-user state. Called on logout — visit history belongs to the
+   *  account that made it, not to the browser. */
+  reset: () => void
 }
 
 export const useConceptsStore = create<ConceptsState>()(
@@ -26,6 +29,7 @@ export const useConceptsStore = create<ConceptsState>()(
       hasVisited: (slug) => get().visitedTopics.includes(slug),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+      reset: () => set({ visitedTopics: [] }),
     }),
     {
       name: 'qls-concepts',
