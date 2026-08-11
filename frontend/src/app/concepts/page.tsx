@@ -1,11 +1,12 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { conceptsApi } from '@/lib/api/concepts'
 import { cn, difficultyLabel } from '@/lib/utils'
 import { useDebounce } from '@/lib/hooks/useDebounce'
 import { SkeletonCard } from '@/components/ui/Skeleton'
+import { TrackTabs, useTrackParam } from '@/components/ui/TrackTabs'
 import type { Concept } from '@/types'
 
 const DIFFICULTIES = ['', 'beginner', 'intermediate', 'advanced'] as const
@@ -106,21 +107,27 @@ function Pagination({
   )
 }
 
-export default function ConceptsPage() {
+function ConceptsBrowser() {
   const [difficulty, setDifficulty] = useState('')
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 300)
   const [page, setPage] = useState(1)
+  const track = useTrackParam()
 
   useEffect(() => {
     setPage(1)
-  }, [difficulty, debouncedSearch])
+  }, [difficulty, debouncedSearch, track])
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['concepts', difficulty, debouncedSearch, page],
+    queryKey: ['concepts', difficulty, debouncedSearch, page, track ?? 'all'],
     queryFn: () =>
       conceptsApi
-        .list({ difficulty: difficulty || undefined, search: debouncedSearch || undefined, page })
+        .list({
+          difficulty: difficulty || undefined,
+          search: debouncedSearch || undefined,
+          track: track ?? undefined,
+          page,
+        })
         .then((r) => r.data),
     // Keep the current page visible while the next one loads (no flash to skeletons).
     placeholderData: keepPreviousData,
@@ -128,9 +135,14 @@ export default function ConceptsPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10">
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-3xl font-bold text-white mb-2">Quantum Concepts</h1>
-        <p className="text-slate-500 text-sm">Browse the quantum mechanics knowledge base.</p>
+        <p className="text-slate-500 text-sm">
+          Browse the knowledge base
+          {data ? ` — ${data.count} topic${data.count === 1 ? '' : 's'}` : ''}.
+        </p>
+        {/* Curriculum first: it scopes everything the filters below act on. */}
+        <TrackTabs active={track} className="mt-4" />
       </div>
 
       {/* Filters */}
@@ -193,5 +205,24 @@ export default function ConceptsPage() {
         />
       )}
     </div>
+  )
+}
+
+// useSearchParams (via useTrackParam) needs a Suspense boundary in the App Router.
+export default function ConceptsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-6xl mx-auto px-6 py-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <ConceptsBrowser />
+    </Suspense>
   )
 }

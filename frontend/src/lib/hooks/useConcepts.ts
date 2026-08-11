@@ -17,6 +17,7 @@ export function useBranches() {
 export function useConceptList(params?: {
   difficulty?: string
   category?: string
+  track?: string
   search?: string
   page?: number
   page_size?: number
@@ -54,10 +55,12 @@ export function useConceptSearch(q: string) {
   })
 }
 
-export function useFormulaIndex() {
+export function useFormulaIndex(track?: string) {
   return useQuery({
-    queryKey: ['formulas'],
-    queryFn: () => conceptsApi.formulas().then((r) => r.data.results),
+    // The track is part of the key, or switching curriculum would serve the
+    // previous track's formulas from cache.
+    queryKey: ['formulas', track ?? 'all'],
+    queryFn: () => conceptsApi.formulas(track).then((r) => r.data.results),
     staleTime: STALE_TIME,
   })
 }

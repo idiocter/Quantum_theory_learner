@@ -1,10 +1,14 @@
 'use client'
-import { useState } from 'react'
-import { cn } from '@/lib/utils'
+import { Suspense, useState } from 'react'
+import Link from 'next/link'
+import { cn, difficultyLabel } from '@/lib/utils'
+import { useConceptList } from '@/lib/hooks/useConcepts'
+import { TrackTabs, useTrackParam } from '@/components/ui/TrackTabs'
 import {
   TOPICS,
   CATEGORY_META,
   CATEGORY_ORDER,
+  CATEGORY_TRACK,
   type Difficulty,
   type Topic,
 } from '@/data/topics'
@@ -20,6 +24,73 @@ const DIFF_LABEL: Record<Difficulty, string> = {
 const ORDERED: { topic: Topic; index: number }[] = CATEGORY_ORDER.flatMap((cat) =>
   TOPICS.filter((t) => t.category === cat)
 ).map((topic, i) => ({ topic, index: i }))
+
+/**
+ * Quantum Computing simulations.
+ *
+ * The curated walkthrough above covers only the physics track. Rather than
+ * duplicate every QC lesson's prose here, this reads the QC topics that have a
+ * simulation attached and links to each one, where AnimationSlot renders it
+ * inline with its explanation. That keeps a single source of truth: attach a
+ * simulation to a topic in the seeders and it shows up here automatically.
+ */
+function QCSimulations() {
+  const { data, isLoading } = useConceptList({ track: 'quantum-computing', page_size: 500 })
+  const sims = (data?.results ?? [])
+    .filter((c) => c.related_simulation)
+    .sort((a, b) => (a.category?.order ?? 0) - (b.category?.order ?? 0) || (a.order ?? 0) - (b.order ?? 0))
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="card-quantum p-5 h-28 animate-pulse" />
+        ))}
+      </div>
+    )
+  }
+
+  if (sims.length === 0) {
+    return (
+      <div className="text-center py-20 text-slate-600">
+        <div className="text-4xl mb-3">∿</div>
+        <p>No quantum computing simulations yet.</p>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <p className="text-xs text-slate-600 mb-4">
+        {sims.length} interactive simulations across the Quantum Computing track. Each opens inside
+        its topic, alongside the explanation and equations.
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {sims.map((c) => (
+          <Link key={c.id} href={`/concepts/${c.slug}`} className="card-quantum p-5 group flex flex-col gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-sm font-semibold text-white group-hover:text-quantum-300 transition-colors">
+                {c.title}
+              </h3>
+              <span className={`text-[10px] px-2 py-0.5 rounded shrink-0 badge-${c.difficulty}`}>
+                {difficultyLabel(c.difficulty)}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 line-clamp-2 flex-1">{c.description}</p>
+            {c.category && (
+              <span
+                className="text-[10px] px-2 py-0.5 rounded self-start"
+                style={{ backgroundColor: `${c.category.color}22`, color: c.category.color }}
+              >
+                {c.category.name}
+              </span>
+            )}
+          </Link>
+        ))}
+      </div>
+    </>
+  )
+}
 
 function TopicRow({
   topic,
@@ -169,7 +240,8 @@ function TopicRow({
   )
 }
 
-export default function SimulationsPage() {
+function SimulationsWalkthrough() {
+  const track = useTrackParam()
   // Serial walkthrough: one topic expanded at a time. First topic open by default.
   const [openId, setOpenId] = useState<string | null>(ORDERED[0]?.topic.id ?? null)
 
@@ -184,7 +256,14 @@ export default function SimulationsPage() {
     )
   }
 
-  const chapters = CATEGORY_ORDER.filter((cat) => ORDERED.some(({ topic }) => topic.category === cat))
+  // Only the chapters belonging to the selected curriculum. The curated
+  // walkthrough is entirely physics, so choosing Quantum Computing swaps it for
+  // the API-driven list instead of showing an empty page.
+  const visibleCats = CATEGORY_ORDER.filter(
+    (cat) => !track || CATEGORY_TRACK[cat] === track
+  )
+  const chapters = visibleCats.filter((cat) => ORDERED.some(({ topic }) => topic.category === cat))
+  const showQC = !track || track === 'quantum-computing'
 
   const jumpTo = (cat: string) =>
     document.getElementById(`chapter-${cat}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -194,26 +273,30 @@ export default function SimulationsPage() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-white mb-2">Quantum Simulations</h1>
         <p className="text-sm text-slate-500">
-          A guided tour of {ORDERED.length} topics across {chapters.length} chapters. Click any topic
-          to reveal its explanation, key equation, and a live, interactive animation.
+          {chapters.length > 0
+            ? `A guided tour of ${ORDERED.length} topics across ${chapters.length} chapters. Click any topic to reveal its explanation, key equation, and a live, interactive animation.`
+            : 'Interactive simulations across the Quantum Computing track, each inside the topic it belongs to.'}
         </p>
+        <TrackTabs active={track} className="mt-4" />
       </div>
 
       {/* Chapter jump-links — reach any chapter (incl. Black Holes) in one click. */}
-      <nav className="sticky top-16 z-20 -mx-6 px-6 py-3 mb-8 bg-void-950/80 backdrop-blur-md border-y border-white/5 flex flex-wrap gap-2">
-        {chapters.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => jumpTo(cat)}
-            className="text-xs font-medium px-3 py-1.5 rounded-full border border-quantum-500/25 text-quantum-300 hover:bg-quantum-500/10 hover:border-quantum-500/50 transition-colors"
-          >
-            {CATEGORY_META[cat].label}
-          </button>
-        ))}
-      </nav>
+      {chapters.length > 0 && (
+        <nav className="sticky top-16 z-20 -mx-6 px-6 py-3 mb-8 bg-void-950/80 backdrop-blur-md border-y border-white/5 flex flex-wrap gap-2">
+          {chapters.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => jumpTo(cat)}
+              className="text-xs font-medium px-3 py-1.5 rounded-full border border-quantum-500/25 text-quantum-300 hover:bg-quantum-500/10 hover:border-quantum-500/50 transition-colors"
+            >
+              {CATEGORY_META[cat].label}
+            </button>
+          ))}
+        </nav>
+      )}
 
       <div className="space-y-10">
-        {CATEGORY_ORDER.map((cat) => {
+        {visibleCats.map((cat) => {
           const rows = ORDERED.filter(({ topic }) => topic.category === cat)
           if (rows.length === 0) return null
           const meta = CATEGORY_META[cat]
@@ -241,7 +324,39 @@ export default function SimulationsPage() {
             </section>
           )
         })}
+
+        {showQC && (
+          <section id="chapter-quantum-computing" className="scroll-mt-32">
+            <div className="mb-4">
+              <h2 className="text-xs font-mono uppercase tracking-widest text-quantum-400">
+                Quantum Computing
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">
+                Gates, algorithms, error correction, and communication — each simulation lives with
+                its topic.
+              </p>
+            </div>
+            <QCSimulations />
+          </section>
+        )}
       </div>
     </div>
+  )
+}
+
+// useSearchParams (via useTrackParam) needs a Suspense boundary in the App Router.
+export default function SimulationsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-4xl mx-auto px-6 py-10 space-y-4">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="card-quantum p-5 h-20 animate-pulse" />
+          ))}
+        </div>
+      }
+    >
+      <SimulationsWalkthrough />
+    </Suspense>
   )
 }

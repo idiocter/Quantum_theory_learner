@@ -1,8 +1,9 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useFormulaIndex } from '@/lib/hooks/useConcepts'
 import { Tex } from '@/components/ui/Tex'
+import { TrackTabs, useTrackParam } from '@/components/ui/TrackTabs'
 import type { Formula } from '@/types'
 
 function matches(f: Formula, q: string) {
@@ -20,8 +21,9 @@ function matches(f: Formula, q: string) {
   return hay.includes(q.toLowerCase())
 }
 
-export default function FormulaIndexPage() {
-  const { data: formulas, isLoading } = useFormulaIndex()
+function FormulaIndex() {
+  const track = useTrackParam()
+  const { data: formulas, isLoading } = useFormulaIndex(track ?? undefined)
   const [query, setQuery] = useState('')
 
   const filtered = useMemo(
@@ -36,6 +38,7 @@ export default function FormulaIndexPage() {
         <p className="text-sm text-slate-500">
           Every formula across the course. Search by symbol, keyword, or topic; click one to open its topic.
         </p>
+        <TrackTabs active={track} className="mt-4" />
       </div>
 
       <input
@@ -96,5 +99,22 @@ export default function FormulaIndexPage() {
         </>
       )}
     </div>
+  )
+}
+
+// useSearchParams (via useTrackParam) needs a Suspense boundary in the App Router.
+export default function FormulaIndexPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-4xl mx-auto px-6 py-10 space-y-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="card-quantum p-5 h-24 animate-pulse" />
+          ))}
+        </div>
+      }
+    >
+      <FormulaIndex />
+    </Suspense>
   )
 }

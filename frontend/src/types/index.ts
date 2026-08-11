@@ -156,6 +156,10 @@ export interface TopicProgress {
 export interface BranchCompletion {
   name: string
   color: string
+  // Sent so the dashboard can group branches by curriculum and keep them in
+  // taxonomy order without a second request for the branch list.
+  track: Track
+  order: number
   total: number
   visited: number
   percent: number

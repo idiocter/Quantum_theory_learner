@@ -1,11 +1,12 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { conceptsApi } from '@/lib/api/concepts'
 import { useBranches, useAllConcepts } from '@/lib/hooks/useConcepts'
 import { useConceptsStore } from '@/lib/store/concepts'
 import { cn } from '@/lib/utils'
+import { TrackTabs, useTrackParam } from '@/components/ui/TrackTabs'
 
 const KnowledgeGraphCanvas = dynamic(
   () => import('@/components/layout/KnowledgeGraphCanvas'),
@@ -23,16 +24,26 @@ function GraphLoading() {
   )
 }
 
-export default function KnowledgeGraphPage() {
+function KnowledgeGraph() {
   const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const track = useTrackParam()
   const { data: graph, isLoading } = useQuery({
-    queryKey: ['knowledge-graph'],
-    queryFn: () => conceptsApi.knowledgeGraph().then((r) => r.data),
+    // Track is in the key so switching curriculum refetches instead of showing
+    // the previous track's graph from cache.
+    queryKey: ['knowledge-graph', track ?? 'all'],
+    queryFn: () => conceptsApi.knowledgeGraph(track ?? undefined).then((r) => r.data),
     staleTime: 5 * 60_000,
   })
-  const { data: branches } = useBranches()
+  const { data: allBranches } = useBranches()
   const { data: topicsPage } = useAllConcepts()
   const visited = useConceptsStore((s) => s.visitedTopics)
+
+  // The legend must list only the branches actually drawn, or a filtered graph
+  // shows toggles for branches with no nodes in it.
+  const branches = useMemo(
+    () => (track ? (allBranches ?? []).filter((b) => b.track === track) : allBranches),
+    [allBranches, track]
+  )
 
   // Per-branch totals (from the topic list) and visited counts (from the store).
   const stats = useMemo(() => {
@@ -64,9 +75,10 @@ export default function KnowledgeGraphPage() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-white mb-2">Knowledge Graph</h1>
         <p className="text-sm text-slate-500">
-          All 65 topics, coloured by branch and sized by how connected they are. Drag nodes, scroll to
-          zoom, click a node to open it. Toggle a branch to focus.
+          {graph?.nodes.length ?? 'All'} topics, coloured by branch and sized by how connected they
+          are. Drag nodes, scroll to zoom, click a node to open it. Toggle a branch to focus.
         </p>
+        <TrackTabs active={track} className="mt-4" />
       </div>
 
       <div className="grid lg:grid-cols-[1fr_220px] gap-4">
@@ -115,5 +127,14 @@ export default function KnowledgeGraphPage() {
         </aside>
       </div>
     </div>
+  )
+}
+
+// useSearchParams (via useTrackParam) needs a Suspense boundary in the App Router.
+export default function KnowledgeGraphPage() {
+  return (
+    <Suspense fallback={<GraphLoading />}>
+      <KnowledgeGraph />
+    </Suspense>
   )
 }

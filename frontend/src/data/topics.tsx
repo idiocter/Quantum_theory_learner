@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Track } from '@/types'
 import {
   DoubleSlit,
   ParticleInBox,
@@ -56,6 +57,24 @@ export const CATEGORY_ORDER: TopicCategory[] = [
   'light-and-matter',
   'black-holes',
 ]
+
+/**
+ * Which curriculum each chapter belongs to.
+ *
+ * Every curated chapter here is quantum-physics — this walkthrough predates the
+ * Quantum Computing track and covers 18 of the 49 registry simulations. The QC
+ * simulations (Grover, Shor, QFT, VQE, surface codes, BB84, ...) are all built
+ * and attached to their topics; the simulations page reads them from the API
+ * rather than duplicating that content here. See `QCSimulations` in
+ * app/simulations/page.tsx.
+ */
+export const CATEGORY_TRACK: Record<TopicCategory, Track> = {
+  foundations: 'quantum-physics',
+  dynamics: 'quantum-physics',
+  information: 'quantum-physics',
+  'light-and-matter': 'quantum-physics',
+  'black-holes': 'quantum-physics',
+}
 
 export interface Topic {
   id: string

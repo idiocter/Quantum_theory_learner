@@ -1,10 +1,10 @@
 'use client'
 import Link from 'next/link'
 import { Suspense, useMemo } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
 import { useAllConcepts, useBranches, useUnlocks } from '@/lib/hooks/useConcepts'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { difficultyLabel } from '@/lib/utils'
+import { TrackTabs, useTrackParam } from '@/components/ui/TrackTabs'
 import type { Concept, LessonUnlock, Track } from '@/types'
 
 // The two curricula, each backed by a `Category.track` value. Physics first:
@@ -25,10 +25,6 @@ const TRACKS: { id: Track; label: string; blurb: string }[] = [
 ]
 
 const DEFAULT_TRACK: Track = 'quantum-computing'
-
-function isTrack(v: string | null): v is Track {
-  return v === 'quantum-physics' || v === 'quantum-computing'
-}
 
 function LessonRow({
   lesson,
@@ -86,44 +82,16 @@ function LessonRow({
   )
 }
 
-/** Tab switcher between the two curricula. Writes `?track=` so a view is linkable. */
-function TrackTabs({ active }: { active: Track }) {
-  const router = useRouter()
-
-  return (
-    <div className="flex gap-2 mt-6" role="tablist" aria-label="Curriculum">
-      {TRACKS.map((t) => {
-        const selected = t.id === active
-        return (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={selected}
-            onClick={() => router.replace(`/course?track=${t.id}`, { scroll: false })}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
-              selected
-                ? 'border-quantum-500/50 bg-quantum-500/10 text-quantum-300'
-                : 'border-white/5 text-slate-500 hover:border-white/10 hover:text-slate-300'
-            }`}
-          >
-            {t.label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 function CourseOverview() {
   const { user } = useAuth()
-  const params = useSearchParams()
   const { data: branches, isLoading: branchesLoading } = useBranches()
   const { data: topicsPage } = useAllConcepts()
   // Server-side unlock oracle (auth only). Anonymous users see no gating.
   const { data: unlocks } = useUnlocks(undefined, !!user)
 
-  const raw = params.get('track')
-  const activeTrack: Track = isTrack(raw) ? raw : DEFAULT_TRACK
+  // This page always shows one curriculum — "both" would be a 17-branch wall —
+  // so an absent/invalid ?track= falls back rather than meaning "all".
+  const activeTrack: Track = useTrackParam(DEFAULT_TRACK) ?? DEFAULT_TRACK
   const track = TRACKS.find((t) => t.id === activeTrack)!
 
   const unlockBySlug = useMemo(() => {
@@ -161,7 +129,8 @@ function CourseOverview() {
       <h1 className="text-3xl font-bold text-white">{track.label}</h1>
       <p className="mt-3 text-slate-400 leading-relaxed">{track.blurb}</p>
 
-      <TrackTabs active={activeTrack} />
+      {/* allowAll=false: this page always commits to one curriculum. */}
+      <TrackTabs active={activeTrack} allowAll={false} className="mt-6" />
 
       {!user && (
         <p className="mt-4 text-xs text-slate-500">

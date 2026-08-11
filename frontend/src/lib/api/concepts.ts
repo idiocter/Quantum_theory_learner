@@ -11,13 +11,22 @@ import type {
 } from '@/types'
 
 export const conceptsApi = {
+  // `track` narrows to one curriculum. It is sent as `category__track` because
+  // that is the filter name DRF generates from the backend's filterset_fields;
+  // the list is paginated, so this has to be filtered server-side.
   list: (params?: {
     difficulty?: string
     category?: string
+    track?: string
     search?: string
     page?: number
     page_size?: number
-  }) => apiClient.get<PaginatedResponse<Concept>>('/concepts/', { params }),
+  }) => {
+    const { track, ...rest } = params ?? {}
+    return apiClient.get<PaginatedResponse<Concept>>('/concepts/', {
+      params: track ? { ...rest, category__track: track } : rest,
+    })
+  },
 
   // Detail is looked up by slug (see /concepts/<slug>/ on the backend).
   detail: (slug: string) => apiClient.get<Concept>(`/concepts/${slug}/`),
@@ -31,10 +40,17 @@ export const conceptsApi = {
 
   // Site-wide formula index (paginated server-side; we pull a large page and
   // filter client-side). max_page_size on the backend is 100.
-  formulas: () =>
-    apiClient.get<PaginatedResponse<Formula>>('/concepts/formulas/', { params: { page_size: 100 } }),
+  formulas: (track?: string) =>
+    apiClient.get<PaginatedResponse<Formula>>('/concepts/formulas/', {
+      params: track
+        ? { page_size: 100, concept__category__track: track }
+        : { page_size: 100 },
+    }),
 
-  knowledgeGraph: () => apiClient.get<KnowledgeGraph>('/concepts/graph/'),
+  knowledgeGraph: (track?: string) =>
+    apiClient.get<KnowledgeGraph>('/concepts/graph/', {
+      params: track ? { track } : undefined,
+    }),
 
   // Server-side prerequisite enforcement: per-lesson unlock status for the
   // authenticated user, optionally scoped to a branch (auth required).

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import AuthGuard from '@/components/auth/AuthGuard'
 import { quizzesApi } from '@/lib/api/quizzes'
 import { difficultyLabel } from '@/lib/utils'
+import { TrackTabs, useTrackParam } from '@/components/ui/TrackTabs'
 import type { Quiz } from '@/types'
 
 const DIFFICULTIES = ['', 'beginner', 'intermediate', 'advanced'] as const
@@ -37,24 +38,38 @@ function QuizListUI() {
   const searchParams = useSearchParams()
   const conceptFilter = searchParams.get('concept')
   const [difficulty, setDifficulty] = useState('')
+  const track = useTrackParam()
 
   const { data, isLoading } = useQuery({
-    queryKey: ['quizzes', difficulty, conceptFilter],
+    queryKey: ['quizzes', difficulty, conceptFilter, track ?? 'all'],
     queryFn: () =>
-      quizzesApi.list({ difficulty: difficulty || undefined, concept: conceptFilter ?? undefined }).then((r) => r.data),
+      quizzesApi
+        .list({
+          difficulty: difficulty || undefined,
+          concept: conceptFilter ?? undefined,
+          track: track ?? undefined,
+        })
+        .then((r) => r.data),
   })
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-10">
-      <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold text-white mb-1">Quizzes</h1>
-          <p className="text-sm text-slate-500">Test your quantum mechanics knowledge.</p>
+          <p className="text-sm text-slate-500">
+            Test your knowledge
+            {data ? ` — ${data.count} quiz${data.count === 1 ? '' : 'zes'}` : ''}.
+          </p>
         </div>
         <Link href="/quiz/history" className="btn-ghost text-sm">
           My Attempts →
         </Link>
       </div>
+
+      {/* Hidden when the list is already scoped to one concept — a track filter
+          on top of that can only ever empty the page. */}
+      {!conceptFilter && <TrackTabs active={track} className="mb-4" />}
 
       <div className="flex gap-2 flex-wrap mb-8">
         {DIFFICULTIES.map((d) => (

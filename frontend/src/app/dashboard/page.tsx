@@ -9,7 +9,12 @@ import { conceptsApi } from '@/lib/api/concepts'
 import { useProgress } from '@/lib/hooks/useConcepts'
 import ProgressRing from '@/components/concepts/ProgressRing'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { TRACK_LABELS } from '@/components/ui/TrackTabs'
 import { formatXP, difficultyLabel, relativeTime } from '@/lib/utils'
+import type { Track } from '@/types'
+
+// Physics first, matching the order the course overview uses.
+const TRACK_ORDER: Track[] = ['quantum-physics', 'quantum-computing']
 
 const NAV_CARDS = [
   { href: '/concepts', icon: '◈', label: 'Concepts', desc: 'Explore the quantum knowledge base', color: 'card-quantum' },
@@ -64,9 +69,15 @@ export default function DashboardPage() {
   })
 
   const { data: topicProgress } = useProgress(!!user)
-  const branchCompletion = Object.entries(topicProgress?.completion ?? {})
-    .filter(([, c]) => c.total > 0)
-    .sort((a, b) => b[1].percent - a[1].percent)
+  // Split by curriculum so the two tracks read as separate bodies of work
+  // instead of 17 rings in one row. Ordered by the taxonomy, not by percent, so
+  // a branch does not jump position as you make progress.
+  const completionByTrack = TRACK_ORDER.map((track) => ({
+    track,
+    branches: Object.entries(topicProgress?.completion ?? {})
+      .filter(([, c]) => c.total > 0 && c.track === track)
+      .sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0)),
+  })).filter((g) => g.branches.length > 0)
   const recentVisits = topicProgress?.visited?.slice(0, 6) ?? []
 
   return (
@@ -122,8 +133,8 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* Learning progress — per-branch completion rings */}
-        {branchCompletion.length > 0 && (
+        {/* Learning progress — per-branch completion rings, split by curriculum */}
+        {completionByTrack.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xs font-mono text-slate-500 uppercase tracking-widest">Progress by branch</h2>
@@ -131,16 +142,37 @@ export default function DashboardPage() {
                 Open the graph →
               </Link>
             </div>
-            <div className="card-quantum p-6 flex flex-wrap gap-x-6 gap-y-5 justify-center sm:justify-start">
-              {branchCompletion.map(([slug, c]) => (
-                <ProgressRing
-                  key={slug}
-                  percent={c.percent}
-                  color={c.color}
-                  label={c.name}
-                  sublabel={`${c.visited}/${c.total}`}
-                />
-              ))}
+            <div className="space-y-4">
+              {completionByTrack.map(({ track, branches }) => {
+                const visited = branches.reduce((n, [, c]) => n + c.visited, 0)
+                const total = branches.reduce((n, [, c]) => n + c.total, 0)
+                return (
+                  <div key={track} className="card-quantum p-6">
+                    <div className="flex items-baseline justify-between gap-3 mb-5">
+                      <Link
+                        href={`/course?track=${track}`}
+                        className="text-sm font-semibold text-white hover:text-quantum-300 transition-colors"
+                      >
+                        {TRACK_LABELS[track]}
+                      </Link>
+                      <span className="text-xs font-mono text-slate-600">
+                        {visited}/{total} topics
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-6 gap-y-5 justify-center sm:justify-start">
+                      {branches.map(([slug, c]) => (
+                        <ProgressRing
+                          key={slug}
+                          percent={c.percent}
+                          color={c.color}
+                          label={c.name}
+                          sublabel={`${c.visited}/${c.total}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </section>
         )}
