@@ -31,9 +31,9 @@ CONCEPTS = [
         "double_slit", "The Double-Slit Experiment", "foundations", "beginner",
         "Why a single particle interferes with itself.", "P(y) = |ψ₁ + ψ₂|²",
         [
-            "Fire particles one at a time at a barrier with two narrow openings. Classically you would expect two bright bands behind the slits. Instead, an interference pattern of many fringes builds up — even though particles arrive one by one and never meet.",
-            "Each particle travels as a probability wave that passes through both slits at once. The two paths interfere, and the squared amplitude of the combined wave sets the odds of where the particle lands.",
-            "If you place a detector to learn which slit the particle went through, the interference vanishes and you recover two plain bands. Knowing the path destroys the superposition — measurement changes the outcome.",
+            "Fire **particles one at a time** at a barrier with two narrow openings. Classically you would expect two **bright bands behind the slits**. Instead, an **interference pattern of many fringes** builds up — even though particles arrive one by one and never meet.",
+            "Each particle travels as a **probability wave** that passes through both slits at once. The two paths **interfere**, and the **squared amplitude** of the combined wave sets the odds of where the particle lands.",
+            "If you place a **detector** to learn which slit the particle went through, the interference vanishes and you recover two plain bands. **Knowing the path destroys the superposition** — measurement changes the outcome.",
         ],
     ),
     (
@@ -67,18 +67,18 @@ CONCEPTS = [
         "superposition", "Quantum Superposition", "quantum-information", "beginner",
         "Being in many states at once — until you look.", "|ψ⟩ = α|0⟩ + β|1⟩,  |α|² + |β|² = 1",
         [
-            "A quantum system need not be in just one state. It can occupy a weighted sum — a superposition — of several at once. A qubit lives as α|0⟩ + β|1⟩.",
-            "The complex weights α and β are amplitudes, not probabilities. When measured, the state collapses to a single outcome, with probability |α|² for 0 and |β|² for 1.",
-            "Superposition is not ignorance about a hidden true value — it is the resource that lets a quantum computer explore many possibilities in a single coherent state.",
+            "A quantum system need not be in just one state. It can occupy a **weighted sum** — a **superposition** — of several at once. A qubit lives as $α|0⟩ + β|1⟩$.",
+            "The complex weights $α$ and $β$ are **amplitudes**, not probabilities. When measured, the state **collapses** to a single outcome, with probability $|α|²$ for 0 and $|β|²$ for 1.",
+            "Superposition is not ignorance about a hidden true value — it is the **resource** that lets a quantum computer explore many possibilities in a single **coherent state**.",
         ],
     ),
     (
         "entanglement", "Quantum Entanglement", "quantum-information", "intermediate",
         "Correlations no classical signal can explain.", "|Ψ⁻⟩ = (|01⟩ − |10⟩) / √2",
         [
-            "Two particles can share a single joint state that cannot be written as separate descriptions. In the singlet state, neither qubit has a definite spin, yet they are guaranteed opposite when measured along the same axis.",
-            "Measure one and you instantly know the other — even light-years away. But no usable signal travels: each side alone sees pure randomness.",
-            "Bell's theorem turns this into a testable inequality. Real experiments violate it, ruling out any local hidden-variable explanation.",
+            "Two particles can share a **single joint state** that cannot be written as separate descriptions. In the **singlet state**, neither qubit has a definite spin, yet they are **guaranteed opposite** when measured along the same axis.",
+            "**Measure one and you instantly know the other** — even light-years away. But *no usable signal travels*: each side alone sees pure randomness.",
+            "**Bell's theorem** turns this into a testable inequality. Real experiments violate it, ruling out any **local hidden-variable** explanation.",
         ],
     ),
     (
@@ -196,6 +196,13 @@ STUBS = [
     ("quantum_zeno", "The Quantum Zeno Effect", "interpretations", "advanced", "A watched system never decays."),
     # ── quantum gravity ──
     ("quantum_gravity_intro", "The Quantum Gravity Problem", "gravity", "advanced", "Why general relativity and QM don't mix."),
+    # Observational black-hole physics: the classical GR groundwork the quantum
+    # topics below build on. Each has an interactive simulation (see
+    # populate_gravity for the registry keys).
+    ("event_horizon", "The Event Horizon", "gravity", "beginner", "The one-way boundary where escape becomes impossible."),
+    ("gravitational_lensing", "Gravitational Lensing", "gravity", "intermediate", "Bending starlight into rings and multiple images."),
+    ("gravitational_time_dilation", "Gravitational Time Dilation", "gravity", "intermediate", "Clocks run slow deep in a gravity well."),
+    ("schwarzschild_black_hole", "Schwarzschild Black Hole", "gravity", "advanced", "A real black hole, rendered by tracing light through curved spacetime."),
     ("hawking_radiation", "Hawking Radiation", "gravity", "advanced", "Black holes glow and slowly evaporate."),
     ("black_hole_information", "The Information Paradox", "gravity", "advanced", "Where does the information go?"),
     ("string_theory", "String Theory", "gravity", "advanced", "Particles as vibrating strings."),
@@ -237,7 +244,17 @@ class Command(BaseCommand):
         # information, light-and-matter rows). Done up front so their names don't
         # collide with the new branches' unique names; concepts they held fall to
         # category=NULL and are reassigned below.
-        removed, _ = Category.objects.exclude(slug__in=branch_slugs).delete()
+        #
+        # Scoped to the physics track on purpose. This command owns the physics
+        # taxonomy only; the Quantum Computing branches are seeded by
+        # populate_qc_* and are NOT in BRANCHES. Without the track filter this
+        # deletes all 9 QC categories, and since Concept.category is SET_NULL
+        # every QC topic silently loses its branch and vanishes from the course.
+        removed, _ = (
+            Category.objects.filter(track=Category.Track.PHYSICS)
+            .exclude(slug__in=branch_slugs)
+            .delete()
+        )
 
         branches = {}
         for slug, name, desc, color, order in BRANCHES:
@@ -296,7 +313,13 @@ class Command(BaseCommand):
                     "summary": summary,
                     "difficulty": difficulty,
                     "order": order_in_branch[branch],
-                    "related_simulation": "",  # stubs have no built simulation yet
+                    # related_simulation is deliberately NOT set here. It is owned
+                    # by the populate_* commands, which run after this one. Setting
+                    # it to "" in these defaults wiped the simulation link off every
+                    # stub topic on each re-run (band_theory, feynman, hawking, …),
+                    # since update_or_create applies defaults on update too. Leaving
+                    # it out keeps the model default ("") on create and preserves
+                    # whatever populate_* wrote on update.
                     "is_published": True,
                 },
             )
