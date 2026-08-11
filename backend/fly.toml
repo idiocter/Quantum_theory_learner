@@ -9,7 +9,9 @@
 # region as the Neon database, since every request pays that round trip.
 
 app = "qls-backend"
-primary_region = "bom"
+# Singapore, to sit alongside the Neon database in ap-southeast-1. Every request
+# pays that round trip, so co-locating matters more than proximity to users.
+primary_region = "sin"
 
 [build]
   dockerfile = "Dockerfile"
@@ -28,8 +30,18 @@ primary_region = "bom"
 
 [processes]
   app = "/app/docker-entrypoint.sh"
-  worker = "celery -A qls worker -l info --concurrency 2 -Q default,simulations,ai_tasks"
-  beat = "celery -A qls beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler"
+  # Fly's Redis bills per command ($0.20/100K) and Celery polls its broker
+  # constantly. gossip/mingle/heartbeat are worker-to-worker chatter that buys
+  # nothing with a single worker but costs a steady stream of commands, so they
+  # are off. Re-enable them if you ever scale to several workers.
+  worker = "celery -A qls worker -l info --concurrency 2 -Q default,simulations,ai_tasks --without-gossip --without-mingle --without-heartbeat"
+
+  # No beat process. Nothing in the codebase defines a periodic task — no
+  # beat_schedule, no crontab, no PeriodicTask — so a scheduler would cost a
+  # machine and poll Postgres every 5s to schedule nothing. If you ever add one
+  # (in code, or through the admin, since DatabaseScheduler reads from the DB),
+  # restore it here and redeploy:
+  #   beat = "celery -A qls beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler"
 
 [http_service]
   internal_port = 8000
@@ -75,8 +87,8 @@ primary_region = "bom"
   memory = "1gb"
   processes = ["worker"]
 
-# Beat: a scheduler loop and nothing else.
-[[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
-  processes = ["beat"]
+# If the beat process is restored above, give it a machine here too:
+# [[vm]]
+#   size = "shared-cpu-1x"
+#   memory = "256mb"
+#   processes = ["beat"]
