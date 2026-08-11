@@ -8,6 +8,8 @@ import GlobalSearch from '@/components/layout/GlobalSearch'
 
 const NAV_LINKS = [
   { href: '/concepts', label: 'Concepts' },
+  // Branch view, split by curriculum (Quantum Science / Quantum Computing).
+  { href: '/course', label: 'Tracks' },
   { href: '/knowledge-graph', label: 'Graph' },
   { href: '/formulas', label: 'Formulas' },
   { href: '/simulations', label: 'Simulations' },
