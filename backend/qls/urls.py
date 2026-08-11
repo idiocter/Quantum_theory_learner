@@ -4,9 +4,12 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from apps.concepts.views import SitemapView
+from qls.health import liveness, readiness
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("health/", liveness, name="health"),
+    path("health/ready/", readiness, name="health-ready"),
     path("sitemap.xml", SitemapView.as_view(), name="sitemap"),
     path("api/auth/", include("apps.users.urls")),
     path("api/concepts/", include("apps.concepts.urls")),

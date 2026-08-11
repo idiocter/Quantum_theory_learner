@@ -146,9 +146,18 @@ USE_TZ = True
 # ── Static / Media ────────────────────────────────────────────────────────────
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
-DEFAULT_FILE_STORAGE = "cloudinary_storage.storage.MediaCloudinaryStorage"
+# Django 6 removed the standalone DEFAULT_FILE_STORAGE / STATICFILES_STORAGE
+# settings (deprecated in 4.2, dropped in 5.1) — they are read from STORAGES
+# now. Setting the old names has no effect at all, which silently sent uploads
+# to the local filesystem instead of Cloudinary.
+# Production swaps "staticfiles" for the WhiteNoise compressed/manifest backend;
+# it stays plain here so local dev works without running collectstatic first.
+STORAGES = {
+    "default": {"BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
 CLOUDINARY_STORAGE = {
     "CLOUD_NAME": config("CLOUDINARY_CLOUD_NAME", default=""),
     "API_KEY": config("CLOUDINARY_API_KEY", default=""),
@@ -203,6 +212,23 @@ SIMPLE_JWT = {
 # ── Celery ────────────────────────────────────────────────────────────────────
 CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://redis:6379/1")
 CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default="redis://redis:6379/2")
+
+
+def _require_ssl_cert_reqs(url: str) -> str:
+    """Celery refuses a ``rediss://`` URL that omits ``ssl_cert_reqs``.
+
+    Managed Redis (Upstash, and Fly's Redis which is Upstash underneath) hands
+    out a bare ``rediss://`` URL, so pasting it in verbatim crashes the worker on
+    startup with a ValueError. Append the parameter rather than making every
+    operator remember it. Local Docker Redis is plain ``redis://`` and untouched.
+    """
+    if not url.startswith("rediss://") or "ssl_cert_reqs" in url:
+        return url
+    return url + ("&" if "?" in url else "?") + "ssl_cert_reqs=required"
+
+
+CELERY_BROKER_URL = _require_ssl_cert_reqs(CELERY_BROKER_URL)
+CELERY_RESULT_BACKEND = _require_ssl_cert_reqs(CELERY_RESULT_BACKEND)
 CELERY_RESULT_EXTENDED = True
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 CELERY_TASK_SOFT_TIME_LIMIT = 300
@@ -227,6 +253,13 @@ GROQ_MODEL = config("GROQ_MODEL", default="llama-3.3-70b-versatile")
 
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
 ANTHROPIC_MODEL = config("ANTHROPIC_MODEL", default="claude-sonnet-4-6")
+
+# Hard ceiling on a single provider call. Both SDKs default to multi-minute
+# timeouts, so a hung provider would otherwise pin a worker slot until
+# CELERY_TASK_SOFT_TIME_LIMIT (300s) fires. Keep this well under that so the
+# task raises LLMError and marks the message ERROR while it still owns the slot.
+# Lower it to ~45 if you ever run tasks eagerly inside a request.
+LLM_TIMEOUT_SECONDS = config("LLM_TIMEOUT_SECONDS", default=120, cast=int)
 
 # ── Security Misc ─────────────────────────────────────────────────────────────
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

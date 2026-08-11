@@ -63,3 +63,4 @@ CLAUDE.md
 !/docs/quantum-computing/
 .env.production.backend
 .env.production.frontend
+.env.production.fly

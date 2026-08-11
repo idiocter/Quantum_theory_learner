@@ -50,7 +50,7 @@ def _groq_chat(system: str, messages: list[dict], max_tokens: int) -> LLMRespons
     if not api_key:
         raise LLMError("GROQ_API_KEY is not configured on the server.")
 
-    client = Groq(api_key=api_key)
+    client = Groq(api_key=api_key, timeout=getattr(settings, "LLM_TIMEOUT_SECONDS", 45))
     model = getattr(settings, "GROQ_MODEL", "llama-3.3-70b-versatile")
 
     # Groq is OpenAI-compatible: the system prompt is the first message.
@@ -83,7 +83,9 @@ def _anthropic_chat(system: str, messages: list[dict], max_tokens: int) -> LLMRe
     if not api_key:
         raise LLMError("ANTHROPIC_API_KEY is not configured on the server.")
 
-    client = anthropic.Anthropic(api_key=api_key)
+    client = anthropic.Anthropic(
+        api_key=api_key, timeout=getattr(settings, "LLM_TIMEOUT_SECONDS", 45)
+    )
     model = getattr(settings, "ANTHROPIC_MODEL", "claude-sonnet-4-6")
     try:
         with client.messages.stream(

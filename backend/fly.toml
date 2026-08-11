@@ -1,0 +1,82 @@
+# QLS — Django backend on Fly.io
+#
+#   fly launch --no-deploy --copy-config --name qls-backend
+#   fly secrets import < ../.env.production.fly
+#   fly deploy
+#
+# Change `app` and `primary_region` before the first deploy. Region list:
+# `fly platform regions` — pick the one nearest your users, and ideally the same
+# region as the Neon database, since every request pays that round trip.
+
+app = "qls-backend"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  # Runs once per release in its own machine, with secrets available, before any
+  # new machine takes traffic. This is why the entrypoint no longer migrates:
+  # here it runs exactly once instead of racing on every machine boot.
+  release_command = "python manage.py migrate --noinput"
+  strategy = "rolling"
+
+[env]
+  PORT = "8000"
+  # Everything else — including non-secret config — comes from `fly secrets`, so
+  # there is one place to look when a value is wrong. See .env.production.fly.
+
+[processes]
+  app = "/app/docker-entrypoint.sh"
+  worker = "celery -A qls worker -l info --concurrency 2 -Q default,simulations,ai_tasks"
+  beat = "celery -A qls beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  # Keep one machine warm: suspend/resume still costs a few hundred ms, and the
+  # tutor's first request would otherwise pay it on top of the LLM call.
+  min_machines_running = 1
+  # Only the web process serves HTTP. Without this, Fly would try to route
+  # traffic to the worker and beat machines too, and their health checks would
+  # fail forever because nothing is listening on 8000 there.
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 40
+    hard_limit = 60
+
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "20s"
+    method = "GET"
+    path = "/health/"
+    # Liveness only — deliberately does not touch Postgres or Redis. A Neon blip
+    # must not restart every machine at once. Use /health/ready/ for the deep
+    # check. See qls/health.py.
+    [http_service.checks.headers]
+      # Django validates Host against ALLOWED_HOSTS before the view runs, and the
+      # probe would otherwise arrive with the machine's internal address.
+      Host = "qls-backend.fly.dev"
+
+# Web: request/response only — the heavy work is queued to the worker.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  processes = ["app"]
+
+# Worker: runs the numpy simulations, so it gets the headroom.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+  processes = ["worker"]
+
+# Beat: a scheduler loop and nothing else.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+  processes = ["beat"]

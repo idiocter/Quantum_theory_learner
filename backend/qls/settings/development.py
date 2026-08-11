@@ -39,7 +39,10 @@ CACHES = {
 import os  # noqa: E402
 
 if not os.environ.get("CLOUDINARY_CLOUD_NAME"):
-    DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
+    STORAGES = {
+        **STORAGES,  # noqa: F405
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    }
     MEDIA_URL = "/media/"
     MEDIA_ROOT = BASE_DIR / "mediafiles"  # noqa: F405
 
