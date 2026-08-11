@@ -69,10 +69,143 @@ TOPICS = [
             },
         ],
     },
+    # ── Observational black-hole physics ────────────────────────────────────
+    # Classical GR, but the groundwork the quantum topics below stand on: the
+    # horizon is what makes Hawking radiation and the information paradox
+    # possible. Overview text is shared with the /simulations page entries in
+    # frontend/src/data/topics.tsx so the simulation and the topic agree.
+    {
+        "slug": "event_horizon",
+        "related_simulation": "event_horizon",
+        "prerequisites": ["quantum_gravity_intro"],
+        "overview": [
+            "Pack enough mass into a small enough radius and gravity wins completely: the escape velocity reaches the speed of light. The sphere where that happens is the **event horizon**, and its radius is the **Schwarzschild radius** $r_s = 2GM/c^2$ — for the Sun, about 3 km; for Earth, about 9 mm.",
+            "The horizon is *not a solid surface* but a boundary in spacetime. Nothing — not even light — that crosses it can ever return, because every future-pointing path leads inward. From outside you can never watch anything actually cross; infalling light is stretched and dimmed until the object seems to freeze and fade at the edge.",
+            "Just outside sits the **photon sphere** at $1.5\\,r_s$, where gravity is strong enough to bend light into a circular orbit. Light aimed close to the hole bends sharply and escapes; aimed closer still, it spirals in and is captured forever.",
+        ],
+        "history": (
+            "Michell (1783) and Laplace (1796) imagined 'dark stars' whose escape velocity exceeded light's. "
+            "Schwarzschild found the exact solution in 1916, months after Einstein published general relativity. "
+            "That the surface at $r_s$ is a causal boundary rather than a physical singularity was only settled in the late 1950s by Finkelstein."
+        ),
+        "formulas": [
+            {
+                "latex": r"r_s = \frac{2GM}{c^2}",
+                "description": "The Schwarzschild radius — the event-horizon radius of a non-rotating black hole.",
+                "symbols": {
+                    "r_s": "Schwarzschild radius",
+                    "M": "black-hole mass",
+                    "G": "gravitational constant",
+                    "c": "speed of light",
+                },
+                "derivation_steps": [
+                    "Set the Newtonian escape velocity equal to the speed of light: $\\sqrt{2GM/r} = c$.",
+                    "Solving for $r$ gives $r = 2GM/c^2$.",
+                    "The full general-relativistic treatment returns the same radius — the coordinate where the Schwarzschild metric's $g_{tt}$ term vanishes.",
+                ],
+            },
+        ],
+    },
+    {
+        "slug": "gravitational_lensing",
+        "related_simulation": "gravitational_lensing",
+        "prerequisites": ["event_horizon"],
+        "overview": [
+            "Mass curves spacetime, and light follows that curvature. A ray passing a mass at impact parameter $b$ is deflected by $\\theta \\approx 4GM/(c^2 b)$ — **exactly twice** the value Newtonian gravity would predict, a discrepancy that confirmed general relativity during the 1919 solar eclipse.",
+            "A black hole is a powerful lens. Light from a background star passing on all sides is bent inward, so you see it not once but as **multiple images** — and when the source, hole, and observer line up perfectly, those images merge into a bright circle called an **Einstein ring**.",
+            "Lensing is now a working tool: astronomers use it to weigh galaxy clusters, map invisible **dark matter**, and magnify galaxies too distant to see otherwise. The same physics produced the glowing photon ring in the first image of a black hole.",
+        ],
+        "history": (
+            "Einstein computed the full deflection in 1915. Eddington's 1919 eclipse expedition measured it and made Einstein world-famous. "
+            "Zwicky proposed galaxies as lenses in 1937; the first lensed quasar (the 'Twin Quasar' Q0957+561) was found in 1979."
+        ),
+        "formulas": [
+            {
+                "latex": r"\theta = \frac{4GM}{c^2 b}",
+                "description": "Deflection angle of light grazing a mass at impact parameter b.",
+                "symbols": {
+                    r"\theta": "deflection angle",
+                    "b": "impact parameter (closest approach)",
+                    "M": "lensing mass",
+                    "G": "gravitational constant",
+                    "c": "speed of light",
+                },
+                "derivation_steps": [
+                    "Treat the light ray as a null geodesic in the weak-field Schwarzschild metric.",
+                    "Integrating the transverse acceleration along the path gives $\\theta = 4GM/c^2 b$.",
+                    "A Newtonian corpuscular calculation yields only $2GM/c^2 b$ — the factor of 2 comes from the curvature of space itself, and measuring it is what tested general relativity.",
+                ],
+            },
+        ],
+    },
+    {
+        "slug": "gravitational_time_dilation",
+        "related_simulation": "time_dilation",
+        "prerequisites": ["event_horizon"],
+        "overview": [
+            "Time is *not universal*. A clock deeper in a gravitational field ticks more slowly than one far away, by the factor $\\sqrt{1 - r_s/r}$. Near an ordinary star the effect is tiny, but approaching a black hole it grows **without bound**.",
+            "To a distant observer, a probe lowered toward the horizon appears to tick ever slower, its light shifting redder and dimmer, until at $r = r_s$ it seems to **freeze entirely** — it never quite crosses. The probe itself feels nothing unusual: it falls through the horizon in *finite proper time* on its own clock.",
+            "This is not science-fiction bookkeeping — it is **measurable**. GPS satellites run fast by about 38 microseconds per day from the combined gravitational and motional effects, and must be corrected continuously or positions would drift by kilometres.",
+        ],
+        "history": (
+            "Einstein predicted gravitational redshift in 1907, before general relativity was complete. "
+            "Pound and Rebka measured it in a Harvard tower in 1959; Hafele and Keating flew atomic clocks around the world in 1971. "
+            "Today every GPS receiver depends on the correction."
+        ),
+        "formulas": [
+            {
+                "latex": r"\frac{dt_{\text{local}}}{dt_{\text{far}}} = \sqrt{1 - \frac{r_s}{r}}",
+                "description": "Rate of a static clock at radius r relative to one infinitely far away.",
+                "symbols": {
+                    r"dt_{\text{local}}": "proper time elapsed at radius r",
+                    r"dt_{\text{far}}": "coordinate time elapsed far from the mass",
+                    "r_s": "Schwarzschild radius",
+                    "r": "radial coordinate of the clock",
+                },
+                "derivation_steps": [
+                    "In the Schwarzschild metric, a static observer's proper time obeys $d\\tau^2 = (1 - r_s/r)\\,dt^2$.",
+                    "Taking the square root gives the tick-rate ratio $\\sqrt{1 - r_s/r}$.",
+                    "As $r \\to r_s$ the factor goes to zero: the distant observer sees the infalling clock freeze, while the infaller's own proper time stays finite.",
+                ],
+            },
+        ],
+    },
+    {
+        "slug": "schwarzschild_black_hole",
+        "related_simulation": "schwarzschild",
+        "prerequisites": ["event_horizon", "gravitational_lensing"],
+        "overview": [
+            "The image is *not an artist's impression* — it is a **general-relativistic ray tracer**. For every pixel it launches a light ray backwards from the camera and integrates that ray's **null geodesic** through Schwarzschild spacetime, the exact geometry around a non-rotating, uncharged black hole. It is the same physics that produced Interstellar's Gargantua and the Event Horizon Telescope images.",
+            "Because light follows curved spacetime, you see the accretion disk both in front of *and warped up and over the top of* the hole — the far side of the disk is lensed into view above and below the shadow. The bright, near-circular **photon ring** is light that looped around the hole one or more times before escaping to your eye. At the centre sits the **black shadow**: rays that crossed the event horizon and never returned.",
+            "The disk is not uniformly bright. Gas orbits at a large fraction of the speed of light, so **relativistic Doppler beaming** makes the side rotating toward you brighter and bluer, while the receding side dims and reddens. **Gravitational redshift** dims light climbing out of the deep well near the horizon. The lensing geometry, photon ring, and shadow are physically exact; the disk's brightness model is realistic but simplified.",
+        ],
+        "history": (
+            "Karl Schwarzschild derived the solution in 1916 while serving on the Russian front, dying months later. "
+            "Luminet produced the first computed black-hole image in 1979. "
+            "The Event Horizon Telescope published the first direct image — of M87* — in 2019, confirming the predicted shadow and photon ring."
+        ),
+        "formulas": [
+            {
+                "latex": r"\frac{d^2 x^\mu}{d\lambda^2} + \Gamma^\mu_{\alpha\beta}\frac{dx^\alpha}{d\lambda}\frac{dx^\beta}{d\lambda} = 0",
+                "description": "The geodesic equation — the path light follows through curved spacetime.",
+                "symbols": {
+                    r"x^\mu": "spacetime coordinates of the ray",
+                    r"\lambda": "affine parameter along the ray",
+                    r"\Gamma^\mu_{\alpha\beta}": "Christoffel symbols encoding the curvature",
+                },
+                "derivation_steps": [
+                    "Light travels along null geodesics: paths that extremise the spacetime interval with $ds^2 = 0$.",
+                    "Extremising gives the geodesic equation, with the Christoffel symbols computed from the Schwarzschild metric.",
+                    "Integrating this backwards from the camera for every pixel produces the lensed disk, the photon ring at $1.5\\,r_s$, and the shadow at $2.6\\,r_s$.",
+                ],
+            },
+        ],
+    },
     {
         "slug": "hawking_radiation",
         "related_simulation": "hawking",
-        "prerequisites": ["quantum_vacuum", "quantum_gravity_intro"],
+        # The horizon is what makes the effect possible, so it is a real prereq.
+        "prerequisites": ["quantum_vacuum", "quantum_gravity_intro", "event_horizon"],
         "overview": [
             "Black holes are not perfectly black. Applying quantum field theory to the curved spacetime near a horizon, Hawking showed that black holes emit thermal radiation and therefore have a real temperature and entropy.",
             "Heuristically, vacuum fluctuations near the horizon create particle pairs; one falls in carrying negative energy while its partner escapes to infinity, so the hole slowly loses mass. The temperature is inversely proportional to the mass, so smaller holes are hotter.",
