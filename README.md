@@ -2,7 +2,7 @@
 
 # 🌌 Quantum Learning System (QLS)
 
-**An interactive platform for mastering quantum mechanics — through live simulations, adaptive quizzes, a navigable knowledge graph, and an AI tutor powered by Claude.**
+**An interactive platform for mastering quantum mechanics — through live simulations, adaptive quizzes, a navigable knowledge graph, and an AI tutor powered by Llama (via Groq).**
 
 Wrapped in a *deep-space galaxies + quartz crystal* interface.
 
@@ -13,7 +13,7 @@ Wrapped in a *deep-space galaxies + quartz crystal* interface.
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Postgres](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Celery](https://img.shields.io/badge/Celery-5.6-37814A?logo=celery&logoColor=white)
-![Claude](https://img.shields.io/badge/AI-Claude-D97757?logo=anthropic&logoColor=white)
+![Llama](https://img.shields.io/badge/AI-Llama_3.3-1877F2?logo=meta&logoColor=white)
 
 </div>
 
@@ -23,7 +23,7 @@ Wrapped in a *deep-space galaxies + quartz crystal* interface.
 
 - **🪐 Live physics simulations** — interactive canvas renderings of the double-slit experiment, particle-in-a-box eigenstates, time-evolving wavefunctions (finite-difference Schrödinger), and quantum tunneling (analytic T/R coefficients). Heavyweight computations run server-side on Celery; lightweight ones render client-side.
 - **🔭 Knowledge graph** — a force-directed, drag-to-explore map of how quantum concepts depend on one another, with click-through navigation.
-- **🤖 AI tutor** — chat with Claude about any concept. Responses are **difficulty-aware** (beginner / intermediate / advanced) and render LaTeX math inline. Generation is async (Celery + polling) so the UI never blocks.
+- **🤖 AI tutor** — chat with an LLM (Llama 3.3 70B via Groq by default; Anthropic Claude available as a switchable provider) about any concept. Responses are **difficulty-aware** (beginner / intermediate / advanced) and render LaTeX math inline. Generation is async (Celery + polling) so the UI never blocks.
 - **🧪 Adaptive quizzes** — multiple-choice, true/false, and numerical-answer questions with tolerance-based grading, per-question explanations, and an XP / streak progression system.
 - **📚 Concept library** — searchable, filterable catalog of quantum topics with prerequisites and categories.
 - **🌌 Galaxy/quartz UI** — a living spiral-galaxy background (golden-angle Fibonacci phyllotaxis), nebula gradients, and frosted crystalline cards with prismatic edges.
@@ -53,11 +53,11 @@ Wrapped in a *deep-space galaxies + quartz crystal* interface.
                     │ worker     │  │ (scheduler)  │
                     │ default ·  │  └──────────────┘
                     │ simulations·│
-                    │ ai_tasks   │ ──► Anthropic API (Claude)
+                    │ ai_tasks   │ ──► Groq API (Llama) / Anthropic API (Claude)
                     └────────────┘
 ```
 
-**Celery queues:** `default`, `simulations` (numpy/scipy physics), `ai_tasks` (Claude calls) — isolated so a slow AI request never blocks a simulation.
+**Celery queues:** `default`, `simulations` (numpy/scipy physics), `ai_tasks` (LLM calls) — isolated so a slow AI request never blocks a simulation.
 
 ---
 
@@ -68,7 +68,7 @@ Wrapped in a *deep-space galaxies + quartz crystal* interface.
 | **Frontend** | Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 (CSS-first) · TanStack Query · Zustand · React Hook Form + Zod 4 · KaTeX · Canvas 2D |
 | **Backend** | Django 6 · Django REST Framework 3.17 · SimpleJWT (httpOnly cookies) · Celery 5.6 · NumPy / SciPy / scikit-learn |
 | **Data** | PostgreSQL 16 (NeonDB-ready) · Redis 7 (cache + broker + result backend) |
-| **AI** | Anthropic Claude (`anthropic` SDK, adaptive thinking) |
+| **AI** | Groq (Llama 3.3 70B, default) · Anthropic Claude (`anthropic` SDK, switchable via `LLM_PROVIDER`) |
 | **Infra** | Docker Compose · nginx · WhiteNoise · Cloudinary (media) · Sentry (monitoring) |
 | **Security** | Argon2 hashing · JWT rotation + blacklist · django-ratelimit · bleach sanitization · magic-byte upload validation · CSP / HSTS |
 
@@ -85,7 +85,7 @@ cd Quantum_theory_learner
 
 # 2. Configure environment
 cp .env.example .env
-#    → edit .env: set DJANGO_SECRET_KEY, ANTHROPIC_API_KEY, and either
+#    → edit .env: set DJANGO_SECRET_KEY, GROQ_API_KEY, and either
 #      DATABASE_URL (Neon/external pg) or the POSTGRES_* vars (local pg)
 
 # 3. Build & launch the full stack
@@ -155,7 +155,10 @@ Copy `.env.example` → `.env`. Key values:
 | `DATABASE_URL` | Full Postgres URL (NeonDB, RDS, …). Takes priority over `POSTGRES_*` |
 | `POSTGRES_DB/USER/PASSWORD/HOST/PORT` | Local Docker Postgres (used when `DATABASE_URL` is empty) |
 | `REDIS_URL` / `CELERY_BROKER_URL` / `CELERY_RESULT_BACKEND` | Redis endpoints |
-| `ANTHROPIC_API_KEY` | Claude API key for the AI tutor |
+| `LLM_PROVIDER` | AI tutor provider: `groq` (default) or `anthropic` |
+| `GROQ_API_KEY` | Groq API key (used when `LLM_PROVIDER=groq`) |
+| `GROQ_MODEL` | Model id (default `llama-3.3-70b-versatile`) |
+| `ANTHROPIC_API_KEY` | Claude API key (used when `LLM_PROVIDER=anthropic`) |
 | `ANTHROPIC_MODEL` | Model id (default `claude-sonnet-4-6`) |
 | `CLOUDINARY_*` | Media storage credentials |
 | `JWT_ACCESS_TOKEN_LIFETIME_MINUTES` / `JWT_REFRESH_TOKEN_LIFETIME_DAYS` | Token lifetimes |
@@ -191,7 +194,7 @@ Quantum_theory_learner/
 │   │   ├── concepts/           # categories, concepts, knowledge-graph edges
 │   │   ├── simulations/        # physics Celery tasks (numpy/scipy)
 │   │   ├── quizzes/            # quizzes, questions, grading, attempts
-│   │   └── ai_tutor/           # conversations, messages, Claude tasks
+│   │   └── ai_tutor/           # conversations, messages, LLM tasks
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── frontend/
@@ -246,6 +249,6 @@ npm run build          # production build
 
 <div align="center">
 
-*Built with Django, Next.js, and Claude.* ✦
+*Built with Django, Next.js, and Llama.* ✦
 
 </div>
